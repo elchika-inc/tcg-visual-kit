@@ -6,6 +6,7 @@ test("初期化とリセット → すべての項目が最初の値になる", 
     cased: false,
     floaters: "なし",
     frame: "なし",
+    frameShape: "素材に合わせる",
     stone: "ルビー",
     cut: "ラウンド",
     rim: "なし",
@@ -98,4 +99,11 @@ test("ケースを選んで別の設定を変える → ケースとたわみの
   const next = changeSetting(initial, "cased", true);
   expect(next).toEqual({ ...initial, cased: true });
   expect(changeSetting(next, "art", "ur")).toEqual({ ...next, art: "ur" });
+});
+
+test("形の初期値と未知の値 → 素材に合わせる", () => {
+  expect(initialState().frameShape).toBe("素材に合わせる");
+  const state = changeSetting(initialState(), "frameShape", "石座");
+  expect(changeSetting(state, "frame", "木").frameShape).toBe("石座");
+  expect(changeSetting(state, "frameShape", "未知" as never)).toEqual(initialState());
 });

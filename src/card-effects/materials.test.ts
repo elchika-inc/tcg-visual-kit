@@ -9,6 +9,7 @@ import {
   findMaterial,
   findShine,
   findStone,
+  frameShapeIndex,
   frames,
   frameTier,
   frameWeights,
@@ -76,6 +77,7 @@ const zero = { ripple: 0, scales: 0, hairline: 0, stars: 0, watermark: 0 };
 const a = {
   ...zero,
   ...gemSettings({}),
+  frameShape: -1,
   ...frameWeights("紙"),
   ...filterWeights("なし"),
   hue: 0,
@@ -102,6 +104,7 @@ const a = {
 const b = {
   ...zero,
   ...gemSettings({}),
+  frameShape: -1,
   ...frameWeights("金"),
   ...filterWeights("白黒"),
   hue: 180,
@@ -133,6 +136,7 @@ test("補間率が半分 → 全項目が中間値になる", () => {
   expect(interpolate(a, b, 0.5)).toEqual({
     ...zero,
     ...gemSettings({}),
+    frameShape: -1,
     paper: 0.5,
     steel: 0,
     shards: 0,
@@ -326,4 +330,25 @@ test("紙・なしから金へ補間 → 窓は最も重い枠に従い、重み
     const fromNone = interpolate({ ...a, ...frameWeights("なし") }, b, ratio);
     expect(frameTier(fromNone)).toBe(ratio <= 0 ? -1 : 4);
   }
+});
+
+test("形を指定 → 素材より選んだ形を優先する", () => {
+  expect(frameTier({ ...a, frameShape: frameShapeIndex("石座") })).toBe(4);
+  expect(frameTier({ ...b, frameShape: frameShapeIndex("細い縁") })).toBe(0);
+});
+test("素材に合わせる → 最大の重みの素材で形を決める", () => {
+  expect(frameShapeIndex()).toBe(-1);
+  expect(frameTier({ ...b, frameShape: frameShapeIndex("素材に合わせる") })).toBe(4);
+});
+test("素材なしで石座を指定 → 枠を描かない", () => {
+  expect(frameTier({ ...frameWeights("なし"), frameShape: frameShapeIndex("石座") })).toBe(-1);
+});
+test("金の面取りから木へ → 金の重みが残る間だけ面取りになる", () => {
+  const gold = { ...b, frameShape: frameShapeIndex("面取り") };
+  const wood = { ...gold, ...frameWeights("木") };
+  expect(frameTier(interpolate(gold, wood, 0.5))).toBe(2);
+  expect(frameTier(interpolate(gold, wood, 1))).toBe(-1);
+});
+test("形を変更 → 途中の番号を使わない", () => {
+  expect(interpolate(a, { ...b, frameShape: frameShapeIndex("銘板") }, 0.5).frameShape).toBe(3);
 });

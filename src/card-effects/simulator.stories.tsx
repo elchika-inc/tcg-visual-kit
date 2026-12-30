@@ -1,12 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { artwork, palette } from "../pack-opening/presentations/foil3d/story-art";
 import { usePrefersReducedMotion } from "../shared/use-prefers-reduced-motion";
 import { readCardImage } from "./card-image";
 import { createStage, getLiveStageCount, type StageObject } from "./card-stage";
 import { counts, createFloaters } from "./floaters";
 import { createMaterialCard } from "./material-card";
-import { cuts, type Frame, filters, frames, shines, stones } from "./materials";
+import {
+  cuts,
+  type Frame,
+  type FrameShape,
+  filters,
+  frameShapeIndex,
+  frameShapes,
+  frames,
+  frameTier,
+  frameWeights,
+  shines,
+  stones,
+} from "./materials";
 import { type Rim, rims } from "./rim";
 import { connectCase } from "./simulator-case";
 import { changeSetting, floaterTypes, initialState, type SimulatorState } from "./simulator-state";
@@ -134,12 +146,18 @@ function Simulator({
     }
   }
 
+  const shapeReasonId = useId();
+  const weights = frameWeights(state.frame);
+  const canChooseShape = frameTier(weights) >= 0;
+  const tier = frameTier({ ...weights, frameShape: frameShapeIndex(state.frameShape) });
+
   function choices<
     K extends
       | "floaters"
       | "stone"
       | "cut"
       | "frame"
+      | "frameShape"
       | "rim"
       | "art"
       | "apply"
@@ -148,8 +166,14 @@ function Simulator({
       | "filter"
       | "backdrop",
   >(key: K, label: string, options: [SimulatorState[K], string][], accessibleName = label) {
+    const shapeDisabled = key === "frameShape" && !canChooseShape;
     return (
-      <div role="radiogroup" aria-label={accessibleName}>
+      <div
+        role="radiogroup"
+        aria-label={accessibleName}
+        aria-disabled={shapeDisabled || undefined}
+        aria-describedby={shapeDisabled ? shapeReasonId : undefined}
+      >
         <span>{label}</span>
         <div className="shine-options">
           {options.map(([value, title]) => (
@@ -161,7 +185,8 @@ function Simulator({
                 checked={state[key] === value}
                 disabled={
                   (value === "overlay" && state.art === "none") ||
-                  ((key === "stone" || key === "cut") && state.frame !== "金")
+                  shapeDisabled ||
+                  ((key === "stone" || key === "cut") && tier !== 4)
                 }
                 onChange={() => change(key, value)}
               />
@@ -169,6 +194,11 @@ function Simulator({
             </label>
           ))}
         </div>
+        {shapeDisabled && (
+          <div id={shapeReasonId} className="shine-shape-reason">
+            この素材は、形を選べません
+          </div>
+        )}
       </div>
     );
   }
@@ -194,6 +224,7 @@ function Simulator({
       data-stone={state.stone}
       data-cut={state.cut}
       data-frame={state.frame}
+      data-frame-shape={state.frameShape}
       data-floaters={state.floaters}
       data-floater-count={counts[state.floaters]}
       data-shine={state.shine}
@@ -236,9 +267,15 @@ function Simulator({
           <legend>枠</legend>
           {choices(
             "frame",
-            "種類",
+            "素材",
             frames.map((name) => [name, name]),
-            "枠の種類",
+            "枠の素材",
+          )}
+          {choices(
+            "frameShape",
+            "形",
+            frameShapes.map((name) => [name, name]),
+            "枠の形",
           )}
           {choices(
             "stone",
@@ -376,25 +413,33 @@ type SampleArgs = Pick<Args, "fixedTime" | "reducedMotion">;
 
 function CardSample({
   frame = "なし",
+  frameShape,
   rim = "なし",
   fixedTime,
   reducedMotion,
-}: SampleArgs & { frame?: Frame; rim?: Rim }) {
+}: SampleArgs & { frame?: Frame; frameShape?: FrameShape; rim?: Rim }) {
   const host = useRef<HTMLDivElement>(null);
   const preference = usePrefersReducedMotion();
   const reduced = reducedMotion ?? preference;
   useEffect(() => {
     if (!host.current) return;
-    const card = createMaterialCard({ ...initialState(), frame, rim }, reduced, {
-      urls: samples,
-      artOnly: false,
-    });
+    const card = createMaterialCard(
+      { ...initialState(), frame, frameShape: frameShape ?? frameShapes[0], rim },
+      reduced,
+      {
+        urls: samples,
+        artOnly: false,
+      },
+    );
     return createStage(host.current, card, reduced, fixedTime);
-  }, [frame, rim, reduced, fixedTime]);
+  }, [frame, frameShape, rim, reduced, fixedTime]);
   return (
     <figure>
       <div ref={host} />
-      <figcaption>{frame === "なし" ? rim : frame}</figcaption>
+      <figcaption>
+        {frameShape && `${frameShape} / `}
+        {frame === "なし" ? rim : frame}
+      </figcaption>
     </figure>
   );
 }
@@ -410,6 +455,28 @@ export const FrameDetails: StoryObj<SampleArgs> = {
     </div>
   ),
 };
+const shapes = frameShapes.slice(1);
+export const ShapeSamples: StoryObj<SampleArgs & { shape: number }> = {
+  name: "形と素材の一覧",
+  args: { shape: 4 },
+  argTypes: {
+    shape: {
+      name: "形",
+      type: "number",
+      options: shapes.map(frameShapeIndex),
+      control: { type: "select", labels: { ...shapes } },
+    },
+  },
+  parameters: { controls: { include: ["形", "時刻を固定（秒）", "動きを減らす"] } },
+  render: ({ shape, ...args }) => (
+    <div className="frame-details">
+      {frames.slice(1, 6).map((frame) => (
+        <CardSample key={frame} frame={frame} frameShape={shapes[shape]} {...args} />
+      ))}
+    </div>
+  ),
+};
+
 export const RimSamples: StoryObj<SampleArgs> = {
   name: "縁の箔の一覧",
   parameters: { controls: { include: ["時刻を固定（秒）", "動きを減らす"] } },

@@ -35,6 +35,7 @@
  border:0;
 }
 .shine-frame legend {padding:0 0 7px;}
+.shine-shape-reason {margin-top:7px;font-size:13px;}
 .shine-options {
  display:flex;
  flex-wrap:wrap;

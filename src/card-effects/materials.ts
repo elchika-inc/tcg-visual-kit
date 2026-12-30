@@ -177,11 +177,31 @@ export function frameWeights(frame: Frame) {
   };
 }
 
-// 材質を混ぜる間も、窓は最も重い枠の形に固定する。
-export function frameTier(m: ReturnType<typeof frameWeights>) {
+export const frameShapes = [
+  "素材に合わせる",
+  "細い縁",
+  "太い縁",
+  "面取り",
+  "銘板",
+  "石座",
+] as const;
+export type FrameShape = (typeof frameShapes)[number];
+
+export function findFrameShape(name: string): FrameShape {
+  return frameShapes.find((shape) => shape === name) ?? frameShapes[0];
+}
+
+export function frameShapeIndex(shape: FrameShape = frameShapes[0]) {
+  return frameShapes.indexOf(shape) - 1;
+}
+
+// 補間中も、対象の素材の重みが残っている間は有効な形を返す。
+export function frameTier(m: ReturnType<typeof frameWeights> & { frameShape?: number }) {
   const weights = [m.paper, m.steel, m.shards, m.chrome, m.goldFrame];
   const largest = Math.max(...weights);
-  return largest > 0 ? weights.indexOf(largest) : -1;
+  if (largest === 0) return -1;
+  const shape = m.frameShape ?? -1;
+  return shape >= 0 ? shape : weights.indexOf(largest);
 }
 
 export const stones = ["ルビー", "サファイア", "エメラルド", "ダイヤ", "オパール"] as const;
@@ -205,6 +225,7 @@ export type ShineSettings = {
   stone?: Stone;
   cut?: Cut;
   frame?: Frame;
+  frameShape?: FrameShape;
   filter?: Filter;
   hue?: number;
   shine: (typeof shines)[number]["name"];
@@ -227,6 +248,7 @@ export type LinearShine = Record<
   | "strength"
   | keyof ReturnType<typeof filterWeights>
   | keyof ReturnType<typeof frameWeights>
+  | "frameShape"
   | "hue"
   | keyof ReturnType<typeof gemSettings>
   | "bend",
@@ -240,7 +262,8 @@ export function interpolate(a: LinearShine, b: LinearShine, ratio: number): Line
   for (const key of Object.keys(result) as (keyof LinearShine)[]) {
     result[key] = a[key] + (b[key] - a[key]) * ratio;
   }
-  // 種類の番号を補間すると、途中で無関係な石やカットが現れる。
+  // 種類の番号を補間すると、途中で無関係な形や石、カットが現れる。
+  result.frameShape = b.frameShape;
   result.stone = b.stone;
   result.cut = b.cut;
   // 色相は円周上の短い方を通り、半周なら増える方へ進む。
