@@ -61,56 +61,6 @@ export const frameShader = `
    return sRGBTransferEOTF(vec4(rgb/255.,1.)).rgb;
  }
 
- vec3 paperFrame(vec2 mm, float e){
-   if(e>=3.6 && e<3.9) return frameColor(vec3(42.,38.,34.));
-   float fibers=noiseAt(mm*vec2(3.,16.))+noiseAt(mm*vec2(11.,5.))-1.;
-   return frameColor(vec3(236.,228.,210.))*(1.+.04*fibers);
- }
-
- vec3 steelFrame(vec2 mm, vec2 outward, vec2 incident){
-   vec2 tangent=outward.yx;
-   float hair=noiseAt(vec2(dot(mm,outward)*9.,17.));
-   float along=dot(mm/63.-incident,tangent);
-   float reflection=exp(-48.*along*along)+.36*exp(-180.*pow(abs(along+.29),2.));
-   return frameColor(vec3(142.,148.,156.))*(.42+.48*hair+2.4*reflection);
- }
-
- vec3 shardFrame(vec2 mm, vec2 incident){
-   // 近い順に2点を残す。距離の差が小さいほど欠片の境目に近い。
-   vec2 grid=mm/2.2;
-   float first=10., second=10.;
-   vec2 nearest=vec2(0.);
-   for(int y=-1;y<=1;y++){
-     for(int x=-1;x<=1;x++){
-       vec2 cell=floor(grid)+vec2(float(x),float(y));
-       vec2 seed=cell+.2+.6*vec2(randomCell(cell),randomCell(cell+43.));
-       float d=length(grid-seed);
-       if(d<first){
-         second=first;
-         first=d;
-         nearest=cell;
-       } else second=min(d,second);
-     }
-   }
-   float angle=tau*randomCell(nearest+12.);
-   float phase=angle+8.*dot(incident,vec2(cos(angle),sin(angle)));
-   vec3 rainbow=.5+.5*cos(phase+tau*vec3(0.,.67,.34));
-   vec3 silverBase=frameColor(vec3(188.,196.,210.));
-   return (.28*silverBase+.83*rainbow)*(.34+.66*smoothstep(0.,.075,second-first));
- }
-
- vec3 chromeFrame(vec2 mm, float e, vec2 incident){
-   vec2 offset=mm-incident*50.;
-   float horizon=offset.y+.35*offset.x;
-   float sky=smoothstep(-.12,.12,horizon);
-   vec3 mirror=frameColor(vec3(12.,13.,18.));
-   if(e>=3. && e<3.8){
-     vec2 spot=mm-vec2(48.*incident.x,40.6+.6*incident.y);
-     return frameColor(vec3(193.,18.,31.))+vec3(exp(-dot(spot,spot)/8.));
-   }
-   return mirror+mix(vec3(.012,.018,.032),vec3(.64,.76,.91),sky);
- }
-
  vec3 stoneColor(){
    if(stoneType==1) return frameColor(vec3(16.,63.,202.));
    if(stoneType==2) return frameColor(vec3(8.,167.,103.));
@@ -119,48 +69,9 @@ export const frameShader = `
    return frameColor(vec3(193.,18.,31.));
  }
 
- vec3 gemstone(vec2 point, vec2 incident){
-   vec2 center=.48*incident+vec2(-.22,.24);
-   vec2 spot=point-center;
-   float crescent=smoothstep(.88,1.,length(point-center*.65));
-   return stoneColor()*(1.-.78*crescent)+vec3(1.2*exp(-dot(spot,spot)*32.));
- }
-
- vec3 engravedFrame(vec2 mm, vec2 outward, vec2 incident){
-   vec2 point=(abs(mm)-vec2(29.,41.5))/1.6;
-   if(length(point)<=1.) return gemstone(point*sign(mm),incident);
-
-   vec2 along=outward.yx;
-   vec2 diagonal=vec2(dot(mm,along+outward),dot(mm,along-outward));
-   vec2 groove=fract(diagonal/2.4+.5)-.5;
-   vec2 wall=sign(groove)*(1.-smoothstep(.04,.13,abs(groove)));
-   vec2 slope=wall.x*(along+outward)+wall.y*(along-outward);
-   float cut=max(abs(wall.x),abs(wall.y));
-   float gleam=.5+.5*cos(dot(mm/63.-incident,vec2(12.,9.)));
-   float shade=.68+.74*gleam-.36*cut+dot(slope,incident+vec2(-.22,.32));
-   return frameColor(vec3(212.,164.,55.))*max(.16,shade);
- }
-
  ${frameDetailShader}
 
- vec3 simpleFrame(vec3 color,vec2 mm,float e,vec2 light,vec2 normalXY,float opacity){
-   vec2 q=abs(mm)-vec2(28.5,41.);
-   if(e>=4.5) return color;
-
-   vec2 outward=q.x>q.y ? vec2(sign(mm.x),0.) : vec2(0.,sign(mm.y));
-   vec2 incident=light+.5*(eye.xy-normalXY);
-   vec3 rim=vec3(0.);
-   if(frameWeights.x>0.) rim+=frameWeights.x*paperFrame(mm,e);
-   if(frameWeights.y>0.) rim+=frameWeights.y*steelFrame(mm,outward,incident);
-   if(frameWeights.z>0.) rim+=frameWeights.z*shardFrame(mm,incident);
-   if(frameWeights.w>0.) rim+=frameWeights.w*chromeFrame(mm,e,incident);
-   if(goldFrame>0.) rim+=goldFrame*engravedFrame(mm,outward,incident);
-   // 内側へ下る斜面は、光に向いた側を明るくする。
-   if(e>=4.) rim*=clamp(.78-dot(outward,incident),.25,1.5);
-   return color*max(0.,1.-opacity)+rim;
- }
-
- vec3 framed(vec3 color, vec2 mm, vec2 light, vec2 normalXY){
+ vec3 framed(vec3 color, vec2 mm, vec2 light){
    if(frameOnly!=0) color=vec3(frameOnly==1 ? 0. : 1.);
    float opacity=dot(frameWeights,vec4(1.))+goldFrame;
    if(opacity==0.) return color;
@@ -168,12 +79,7 @@ export const frameShader = `
    // 角の円弧から、直線部分の内側まで連続する距離。
    vec2 q=abs(mm)-vec2(28.5,41.);
    float e=3.-length(max(q,0.))-min(max(q.x,q.y),0.);
-   if(tier>=0){
-     vec3 detailed=detailedFrame(color,mm,e,light,opacity);
-     if(frameDetail>=1.) return detailed;
-     return mix(simpleFrame(color,mm,e,light,normalXY,opacity),detailed,frameDetail);
-   }
-   return simpleFrame(color,mm,e,light,normalXY,opacity);
+   return detailedFrame(color,mm,e,light,opacity);
  }
 
  #ifdef EXTRA_FRAMES
@@ -390,9 +296,9 @@ ${noiseShader}
    vec2 framePoint=coord*vec2(63.,88.)-vec2(31.5,44.);
    vec3 artBase=frameOnly==0 ? color : vec3(frameOnly==1 ? 0. : 1.);
    // それぞれの枠が絵に加える差を、重み付きで一度ずつ足す。
-   color=framed(color,framePoint,light,normalXY)+extraFrames(artBase,framePoint,light);
+   color=framed(color,framePoint,light)+extraFrames(artBase,framePoint,light);
    #else
-   color=framed(color,coord*vec2(63.,88.)-vec2(31.5,44.),light,normalXY);
+   color=framed(color,coord*vec2(63.,88.)-vec2(31.5,44.),light);
    #endif
    if(foilRim && frameOnly==0) color=applyRim(color,mm,light);
    if(artOnly && hasArt) color=picture;
@@ -499,7 +405,6 @@ function linearShine(settings: ShineSettings): LinearShine {
     silver: Number(settings.tint === "銀"),
     sparkle: Number(settings.sparkle),
     strength: settings.strength,
-    frameDetail: Number(settings.frameDetail === "作りこみ"),
     bend: Number(settings.bend),
   };
 }
@@ -519,7 +424,7 @@ function extraWeight(m: LinearShine) {
 function isAnimated(current: LinearShine, hasArt: boolean, artOnly?: boolean) {
   // 帯の反射は視線と光源だけで決まる。全面の地の明暗は時刻でも変わる。
   if (artOnly && hasArt) return false;
-  if (current.frameDetail > 0 && current.goldFrame > 0) return true;
+  if (current.goldFrame > 0) return true;
   return current.strength > 0 && (current.band < 1 || current.full > 0);
 }
 
@@ -573,7 +478,6 @@ export function createMaterialCard(initial: Selection, reduced: boolean, samples
     tier: { value: -1 },
     stoneType: { value: 0 },
     stoneCut: { value: 0 },
-    frameDetail: { value: 0 },
     reducedMotion: { value: reduced },
     full: { value: 1 },
     gold: { value: 0 },
@@ -613,7 +517,6 @@ export function createMaterialCard(initial: Selection, reduced: boolean, samples
     uniforms.extraWeights.value.set(m.wood, m.marble, m.neon, m.vine);
     uniforms.archWeight.value = m.arch;
     uniforms.tier.value = frameTier(m);
-    uniforms.frameDetail.value = m.frameDetail;
   }
   let cased = initial.cased;
   let current = linearShine(initial);

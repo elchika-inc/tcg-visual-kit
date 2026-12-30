@@ -177,16 +177,8 @@ export function frameWeights(frame: Frame) {
   };
 }
 
-export const frameDetails = ["簡易", "作りこみ"] as const;
-export type FrameDetail = (typeof frameDetails)[number];
-
-export function findFrameDetail(name: string): FrameDetail {
-  return frameDetails.find((detail) => detail === name) ?? frameDetails[0];
-}
-
 // 材質を混ぜる間も、窓は最も重い枠の形に固定する。
-export function frameTier(m: ReturnType<typeof frameWeights> & { frameDetail: number }) {
-  if (m.frameDetail === 0) return -1;
+export function frameTier(m: ReturnType<typeof frameWeights>) {
   const weights = [m.paper, m.steel, m.shards, m.chrome, m.goldFrame];
   const largest = Math.max(...weights);
   return largest > 0 ? weights.indexOf(largest) : -1;
@@ -212,7 +204,6 @@ export function gemSettings({ stone, cut }: Pick<ShineSettings, "stone" | "cut">
 export type ShineSettings = {
   stone?: Stone;
   cut?: Cut;
-  frameDetail?: FrameDetail;
   frame?: Frame;
   filter?: Filter;
   hue?: number;
@@ -238,7 +229,6 @@ export type LinearShine = Record<
   | keyof ReturnType<typeof frameWeights>
   | "hue"
   | keyof ReturnType<typeof gemSettings>
-  | "frameDetail"
   | "bend",
   number
 >;

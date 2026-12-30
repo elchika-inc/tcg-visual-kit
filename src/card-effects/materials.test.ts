@@ -6,7 +6,6 @@ import {
   findCut,
   findFilter,
   findFrame,
-  findFrameDetail,
   findMaterial,
   findShine,
   findStone,
@@ -85,7 +84,6 @@ const a = {
   silver: 0,
   sparkle: 0,
   strength: 0,
-  frameDetail: 0,
   bend: 0,
   band: 0,
 
@@ -112,7 +110,6 @@ const b = {
   silver: 1,
   sparkle: 1,
   strength: 1,
-  frameDetail: 1,
   bend: 1,
   band: 1,
 
@@ -156,7 +153,6 @@ test("補間率が半分 → 全項目が中間値になる", () => {
     silver: 0.5,
     sparkle: 0.5,
     strength: 0.5,
-    frameDetail: 0.5,
     bend: 0.5,
     band: 0.5,
 
@@ -318,21 +314,16 @@ test("アーチから唐草へ半分切り替える → 両方の重みが半分
   expect(m.vine).toBe(0.5);
 });
 
-test("未知の作り → 簡易に戻る", () => {
-  expect(findFrameDetail("未知")).toBe("簡易");
-  expect(findFrameDetail("作りこみ")).toBe("作りこみ");
-});
-test("作りこみの枠 → 紙から金は段0〜4、追加枠・なし・簡易には段がない", () => {
+test("枠の窓 → 紙から金は段0〜4、追加枠・なしには段がない", () => {
   frames.forEach((frame, index) => {
-    expect(frameTier({ ...frameWeights(frame), frameDetail: 1 })).toBe(index <= 5 ? index - 1 : -1);
-    expect(frameTier({ ...frameWeights(frame), frameDetail: 0 })).toBe(-1);
+    expect(frameTier(frameWeights(frame))).toBe(index <= 5 ? index - 1 : -1);
   });
 });
-test("紙から金へ作りを含め補間 → 作りは範囲内で窓は重みが大きい側になる", () => {
+test("紙・なしから金へ補間 → 窓は最も重い枠に従い、重みがすべて0なら段がない", () => {
   for (const ratio of [-1, 0, 0.2, 0.5, 0.51, 1, 2]) {
     const m = interpolate(a, b, ratio);
-    expect(m.frameDetail).toBeGreaterThanOrEqual(0);
-    expect(m.frameDetail).toBeLessThanOrEqual(1);
-    expect(frameTier(m)).toBe(ratio <= 0 ? -1 : ratio <= 0.5 ? 0 : 4);
+    expect(frameTier(m)).toBe(ratio <= 0.5 ? 0 : 4);
+    const fromNone = interpolate({ ...a, ...frameWeights("なし") }, b, ratio);
+    expect(frameTier(fromNone)).toBe(ratio <= 0 ? -1 : 4);
   }
 });

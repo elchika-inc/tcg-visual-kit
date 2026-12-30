@@ -1,7 +1,6 @@
 // 座標と距離は mm。原点はカード中央、上が +Y。色は線形 RGB で合成する。
 export const frameDetailShader = `
  uniform int tier;
- uniform float frameDetail;
  uniform bool reducedMotion;
  const vec2 halfCard=vec2(31.5,44.);
  const float widths[5]=float[5](1.9,2.3,2.6,3.2,3.7);

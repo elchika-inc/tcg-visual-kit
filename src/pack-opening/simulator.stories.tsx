@@ -84,10 +84,10 @@ function Simulator() {
               change={(depth) => setReal({ ...real, depth })}
             />
             <Choices<Settings["frame"]>
-              label="枠の作り"
+              label="枠"
               choices={[
                 ["none", "なし"],
-                ["detail", "作りこみ"],
+                ["detail", "あり"],
               ]}
               value={real.frame}
               change={(frame) => setReal({ ...real, frame })}
