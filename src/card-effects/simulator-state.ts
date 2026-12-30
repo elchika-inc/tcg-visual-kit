@@ -2,11 +2,9 @@ import {
   type Cut,
   type Filter,
   type Frame,
-  type FrameDetail,
   findCut,
   findFilter,
   findFrame,
-  findFrameDetail,
   findStone,
   type ShineSettings,
   type Stone,
@@ -24,7 +22,6 @@ export type SimulatorState = ShineSettings & {
   cut: Cut;
   frame: Frame;
   rim: Rim;
-  frameDetail: FrameDetail;
   filter: Filter;
   hue: number;
   art: "n" | "r" | "sr" | "ur" | "none" | "file";
@@ -39,7 +36,6 @@ export function initialState(): SimulatorState {
     stone: "ルビー",
     cut: "ラウンド",
     rim: "なし",
-    frameDetail: "簡易",
     filter: "なし",
     hue: 0,
     art: "sr",
@@ -61,7 +57,6 @@ export function changeSetting<K extends keyof SimulatorState>(
   const next = { ...state, [key]: value };
   if (next.art === "none") next.apply = "full";
   next.strength = Math.max(0, Math.min(1, next.strength));
-  next.frameDetail = findFrameDetail(next.frameDetail);
   next.rim = findRim(next.rim);
   next.stone = findStone(next.stone);
   next.cut = findCut(next.cut);

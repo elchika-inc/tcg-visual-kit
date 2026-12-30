@@ -6,7 +6,7 @@ import { readCardImage } from "./card-image";
 import { createStage, getLiveStageCount, type StageObject } from "./card-stage";
 import { counts, createFloaters } from "./floaters";
 import { createMaterialCard } from "./material-card";
-import { cuts, type Frame, filters, frameDetails, frames, shines, stones } from "./materials";
+import { cuts, type Frame, filters, frames, shines, stones } from "./materials";
 import { type Rim, rims } from "./rim";
 import { connectCase } from "./simulator-case";
 import { changeSetting, floaterTypes, initialState, type SimulatorState } from "./simulator-state";
@@ -139,7 +139,6 @@ function Simulator({
       | "floaters"
       | "stone"
       | "cut"
-      | "frameDetail"
       | "frame"
       | "rim"
       | "art"
@@ -148,9 +147,9 @@ function Simulator({
       | "tint"
       | "filter"
       | "backdrop",
-  >(key: K, label: string, options: [SimulatorState[K], string][]) {
+  >(key: K, label: string, options: [SimulatorState[K], string][], accessibleName = label) {
     return (
-      <div role="radiogroup" aria-label={label}>
+      <div role="radiogroup" aria-label={accessibleName}>
         <span>{label}</span>
         <div className="shine-options">
           {options.map(([value, title]) => (
@@ -162,8 +161,7 @@ function Simulator({
                 checked={state[key] === value}
                 disabled={
                   (value === "overlay" && state.art === "none") ||
-                  ((key === "stone" || key === "cut") && state.frame !== "金") ||
-                  (key === "frameDetail" && state.frame === "なし")
+                  ((key === "stone" || key === "cut") && state.frame !== "金")
                 }
                 onChange={() => change(key, value)}
               />
@@ -196,7 +194,6 @@ function Simulator({
       data-stone={state.stone}
       data-cut={state.cut}
       data-frame={state.frame}
-      data-frame-detail={state.frameDetail}
       data-floaters={state.floaters}
       data-floater-count={counts[state.floaters]}
       data-shine={state.shine}
@@ -235,31 +232,30 @@ function Simulator({
           </label>
           <span role="status">{message}</span>
         </div>
-        {choices(
-          "frame",
-          "枠",
-          frames.map((name) => [name, name]),
-        )}
-        {choices(
-          "frameDetail",
-          "枠の作り",
-          frameDetails.map((name) => [name, name]),
-        )}
-        {choices(
-          "stone",
-          "石",
-          stones.map((name) => [name, name]),
-        )}
-        {choices(
-          "cut",
-          "石のカット",
-          cuts.map((name) => [name, name]),
-        )}
-        {choices(
-          "rim",
-          "縁",
-          rims.map((name) => [name, name]),
-        )}
+        <fieldset className="shine-frame">
+          <legend>枠</legend>
+          {choices(
+            "frame",
+            "種類",
+            frames.map((name) => [name, name]),
+            "枠の種類",
+          )}
+          {choices(
+            "stone",
+            "石",
+            stones.map((name) => [name, name]),
+          )}
+          {choices(
+            "cut",
+            "石のカット",
+            cuts.map((name) => [name, name]),
+          )}
+          {choices(
+            "rim",
+            "縁の箔",
+            rims.map((name) => [name, name]),
+          )}
+        </fieldset>
         {choices(
           "shine",
           "光り方",
@@ -389,11 +385,10 @@ function CardSample({
   const reduced = reducedMotion ?? preference;
   useEffect(() => {
     if (!host.current) return;
-    const card = createMaterialCard(
-      { ...initialState(), frame, rim, frameDetail: "作りこみ" },
-      reduced,
-      { urls: samples, artOnly: false },
-    );
+    const card = createMaterialCard({ ...initialState(), frame, rim }, reduced, {
+      urls: samples,
+      artOnly: false,
+    });
     return createStage(host.current, card, reduced, fixedTime);
   }, [frame, rim, reduced, fixedTime]);
   return (
@@ -405,7 +400,7 @@ function CardSample({
 }
 
 export const FrameDetails: StoryObj<SampleArgs> = {
-  name: "FrameDetails",
+  name: "枠の一覧",
   parameters: { controls: { include: ["時刻を固定（秒）", "動きを減らす"] } },
   render: (args) => (
     <div className="frame-details">
@@ -416,7 +411,7 @@ export const FrameDetails: StoryObj<SampleArgs> = {
   ),
 };
 export const RimSamples: StoryObj<SampleArgs> = {
-  name: "RimSamples",
+  name: "縁の箔の一覧",
   parameters: { controls: { include: ["時刻を固定（秒）", "動きを減らす"] } },
   render: (args) => (
     <div className="frame-details rim-samples">

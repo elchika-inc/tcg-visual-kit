@@ -18,8 +18,8 @@ export default {
       options: ["none", "solid"],
     },
     frame: {
-      name: "枠の作り",
-      control: { type: "radio", labels: { none: "なし", detail: "作りこみ" } },
+      name: "枠",
+      control: { type: "radio", labels: { none: "なし", detail: "あり" } },
       options: ["none", "detail"],
     },
   },

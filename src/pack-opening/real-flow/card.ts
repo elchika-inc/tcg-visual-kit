@@ -55,11 +55,10 @@ function detailUniforms(rarity: Rarity) {
       value: new T.Vector4(weights.paper, weights.steel, weights.shards, weights.chrome),
     },
     goldFrame: { value: weights.goldFrame },
-    tier: { value: frameTier({ ...weights, frameDetail: 1 }) },
+    tier: { value: frameTier(weights) },
     frameOnly: { value: 0 },
     stoneType: { value: 0 },
     stoneCut: { value: 0 },
-    frameDetail: { value: 1 },
   };
 }
 
@@ -97,8 +96,6 @@ float stripe(float phase){return cos(phase)*(1.-smoothstep(.9,3.14,fwidth(phase)
 ${
   detail
     ? `uniform float seconds;
- // 簡易枠だけが使う視線。
- const vec3 eye=vec3(0.,0.,1.);
  ${noiseShader}
  ${frameShader}`
     : ""
@@ -108,7 +105,7 @@ void main(){
  vec2 mm=(coord-.5)*vec2(63.,88.);
  if(length(max(abs(mm)-vec2(28.5,41.),0.))>3.) discard;
  vec3 color=texture2D(art,coord).rgb;
- ${detail ? "color=framed(color,mm,light,vec2(0.));" : ""}
+ ${detail ? "color=framed(color,mm,light);" : ""}
  if(foilRim) color=applyRim(color,mm,light);
  gl_FragColor=vec4(color*brightness,1.);
  #include <colorspace_fragment>
