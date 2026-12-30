@@ -1,0 +1,24 @@
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font: 1rem/1.5 ui-sans-serif, system-ui, sans-serif;
+    background: white;
+    color: oklch(0.141 0.005 285.823);
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0 solid currentColor;
+  }
+
+  canvas, img, svg {
+    display: block;
+  }
+}

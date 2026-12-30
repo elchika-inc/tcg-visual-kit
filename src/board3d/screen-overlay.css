@@ -1,0 +1,60 @@
+.board-banner {
+  position:absolute;
+  inset:0 auto auto 0;
+  box-sizing:border-box;
+  overflow:hidden;
+  white-space:nowrap;
+  text-align:center;
+  align-content:center;
+  font:800 24px/1.2 system-ui,sans-serif;
+  letter-spacing:.1em;
+  color:white;
+  text-shadow:0 2px 5px #251442;
+  background:linear-gradient(90deg,#241443cc,#6643acfa 50%,#241443cc);
+  box-shadow:inset 0 2px #d7c5ff,inset 0 -2px #d7c5ff;
+}
+.board-cut { position:absolute;inset:0 }
+.board-cut.full { background:#130d29a6 }
+.board-cut canvas {
+  position:absolute;
+  top:0;
+  left:0;
+  box-sizing:border-box;
+  object-fit:cover;
+  border:2px solid #e4ceff;
+  box-shadow:0 4px 18px #150929aa;
+}
+.board-cut.full canvas { border-radius:5% }
+.board-overlay span,.board-overlay svg { z-index:1 }
+.board-banner { z-index:2 }
+
+.board-cut:not(.radial) :is(svg,.board-cut-title) { display:none }
+.board-cut.radial { background:rgb(20 18 31 / 60%);isolation:isolate }
+.board-overlay .board-cut svg { fill:#f3edca;filter:none;z-index:-1 }
+.board-cut.radial canvas { border:0;border-radius:5% }
+.board-cut-title {
+  position:absolute;left:50%;transform:translateX(-50%);
+  padding:4px 1.2em;border:2px solid #f08a24;border-radius:6px;
+  white-space:nowrap;font:800 20px/1.3 system-ui,sans-serif;letter-spacing:.1em;
+  color:#f3edca;background:#14121f;
+}
+
+.board-cut:not(.streaks) :is(.cut-line,.cut-circle,.cut-caption) { display:none }
+.board-cut.streaks {
+  container-type:inline-size;overflow:hidden;isolation:isolate;
+  background:rgb(20 18 31 / var(--shade));
+}
+.streaks .cut-line { position:absolute;left:-10%;width:120%;height:7px }
+.streaks .cut-circle {
+  position:absolute;top:50%;left:50%;aspect-ratio:1;border-radius:50%;
+  background:#f08a24;box-shadow:0 0 0 6px rgb(240 138 36 / 33%);
+}
+.board-cut.streaks canvas {
+  top:50%;left:50%;z-index:1;border:0;outline:2px solid #f08a24;background:#14121f;
+}
+.streaks .cut-caption {
+  position:absolute;bottom:12%;left:50%;z-index:2;white-space:nowrap;
+  padding:.12em 1em;font:800 32px/1.2 system-ui,sans-serif;
+  color:#f3edca;background:#14121f;
+  clip-path:polygon(.55em 0,100% 0,calc(100% - .55em) 100%,0 100%);
+}

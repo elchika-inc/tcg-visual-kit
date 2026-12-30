@@ -1,0 +1,29 @@
+.motion-sheet {
+ display:flex;height:100dvh;background:#090b19;color:#f3edff;
+}
+.motion-sheet .motion-table{flex:1;min-height:0;min-width:0}
+.motion-sheet aside{font:14px/1.5 system-ui,sans-serif;width:330px;overflow:auto;background:#15142a;padding:16px;box-sizing:border-box}
+.motion-sheet h2{margin:0;font-size:19px}
+.motion-sheet output{color:#c7b9ff;font-size:12px}
+.motion-sheet fieldset{margin:12px 0;border:1px solid #494369;border-radius:12px;padding:8px}
+.motion-sheet aside button{border:1px solid #625884;padding:7px 9px;margin:3px;border-radius:7px;background:#25203d;color:inherit;cursor:pointer}
+.motion-sheet aside button[aria-pressed=true]{background:#604bb3;border-color:#c9baff}
+.motion-sheet aside .run{background:#90e2cd;color:#111933;font-weight:700}
+.motion-sheet aside button:disabled{opacity:.45;cursor:default}
+.motion-sheet aside button:hover:enabled{border-color:white}
+.motion-sheet :is(.line-options,.number-options,.effect-options),.motion-sheet .camera-options{border-top:1px solid #494369;margin-top:5px;padding-top:5px;color:#c7b9ff;font-size:12px}
+.motion-sheet :is(.line-options,.number-options,.effect-options) button,.motion-sheet aside button.camera{font-size:12px;padding:6px 4px;margin:2px}
+.motion-sheet .strength,.motion-sheet .tour{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:6px 0}
+@media (orientation:portrait),(max-width:700px){
+.motion-sheet{flex-direction:column}
+.motion-sheet aside{width:100%;max-height:48dvh;padding:8px;font-size:12px}
+.motion-sheet fieldset{margin:4px 0;padding:3px}
+.motion-sheet aside button{font-size:12px;padding:6px;margin:2px}
+}
+
+
+
+.motion-sheet .motion-table:has(.persistent-probe){position:relative}
+.motion-sheet .persistent-probe{position:absolute;top:50%;left:8px;pointer-events:none;background:#14121f;padding:4px}
+.motion-sheet aside h3{display:flex;align-items:center;gap:10px;margin:16px 0 6px;color:#f3edff;font-size:15px}
+.motion-sheet aside h3::after{content:"";flex:1;border-top:1px solid #625884}

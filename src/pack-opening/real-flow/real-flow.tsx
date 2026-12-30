@@ -1,0 +1,83 @@
+import { useEffect, useRef, useState } from "react";
+import { usePrefersReducedMotion } from "../../shared/use-prefers-reduced-motion";
+import type { Settings } from "./motion";
+import { counts, stage } from "./stage";
+
+export function RealStage({
+  count,
+  depth,
+  frame,
+  panel,
+}: Settings & { panel?: { reduced: boolean; still: boolean } }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const preferred = usePrefersReducedMotion();
+  const reduced = panel?.reduced ?? preferred;
+  const still = panel?.still;
+  const options = useRef({ still: false, reduced });
+  useEffect(() => {
+    if (still !== undefined) options.current.still = still;
+  }, [still]);
+  const [reading, setReading] = useState("");
+  useEffect(() => {
+    options.current.reduced = reduced;
+  }, [reduced]);
+  useEffect(() => {
+    if (!canvas.current) return;
+    const dispose = stage(canvas.current, options.current, { count, depth, frame });
+    setReading(`作成 ${counts.created} / 破棄 ${counts.disposed}`);
+    return dispose;
+  }, [count, depth, frame]);
+  return (
+    <div style={{ position: "relative", fontSize: 13, color: "#172947" }}>
+      <canvas
+        ref={canvas}
+        data-real-flow=""
+        tabIndex={0}
+        aria-label="天の稜線。クリック、Space、Enter で→ で袋を開き、めくり、ケースに入れる。ドラッグで回し、もう一度押すと袋に戻る"
+        style={{
+          display: "block",
+          width: "100%",
+          height: panel ? "var(--stage-height)" : "100dvh",
+          touchAction: "none",
+        }}
+      />
+      {!panel && (
+        <div style={{ position: "absolute", top: 8, left: 8, display: "flex", gap: 10 }}>
+          <label>
+            <input
+              type="checkbox"
+              onChange={(e) => {
+                options.current.still = e.target.checked;
+              }}
+            />
+            止めて見る
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              key={String(reduced)}
+              defaultChecked={reduced}
+              onChange={(e) => {
+                options.current.reduced = e.target.checked;
+              }}
+            />
+            動きを減らす
+          </label>
+        </div>
+      )}
+      <div
+        className={panel ? "case-hint" : undefined}
+        style={{
+          position: "absolute",
+          bottom: panel ? "var(--hint-bottom, 28px)" : 28,
+          width: "100%",
+          textAlign: "center",
+          pointerEvents: "none",
+        }}
+      >
+        クリック・Space・Enter・→ で進む　ドラッグで開封・回転
+      </div>
+      <output style={{ position: "absolute", bottom: 6, left: 8 }}>{reading}</output>
+    </div>
+  );
+}

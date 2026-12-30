@@ -1,0 +1,54 @@
+.box-flow{height:100dvh;display:grid;grid-template-rows:68px minmax(0,1fr) 164px;background:#182842;color:#f1f8ff;font:14px system-ui;letter-spacing:.04em}
+.box-flow canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.box-flow header,.box-flow nav,.box-flow footer,.box-flow aside{display:flex;align-items:center;gap:12px;justify-content:center}
+.box-flow header{padding:0 clamp(12px,4vw,56px);z-index:2}
+.box-flow progress{display:block;height:4px;margin-top:8px;width:100%;accent-color:#81ede1}
+.box-flow b{color:#90f3ec}
+.box-flow button,.box-flow summary,.box-flow select{border:1px solid #607692;color:inherit;background:#213651;padding:9px 16px;border-radius:24px;cursor:pointer}
+.box-flow summary{list-style:none}
+.box-flow section{background:#112038fa;position:absolute;right:12px;top:60px;max-width:min(290px,90vw);max-height:70vh;overflow:auto;display:grid;gap:14px;padding:20px;border-radius:18px}
+.box-flow small,.box-flow input[type=range]{display:block;width:100%}
+.box-flow footer{flex-direction:column;text-align:center;position:relative}
+.box-flow p{margin:6px 0;color:#bfd0e3;font-size:13px}
+.box-flow strong{font:600 19px serif;letter-spacing:.12em}
+.box-flow nav button:last-child{background:#92f1df;color:#0a263b;font-weight:bold;padding:12px 26px}
+.box-flow button:hover{filter:brightness(1.14)}
+.box-flow :focus-visible{outline:3px solid #ffd57a;outline-offset:3px}
+.box-flow .dots i{display:inline-block;margin:0 4px;width:6px;height:6px;border-radius:50%;background:#637997}
+.box-flow .dots i[aria-current=true]{background:#92f1df;box-shadow:0 0 9px #92f1df}
+.box-flow aside{position:absolute;bottom:10px}
+.box-flow aside button:not(:focus){clip-path:inset(50%);width:1px;height:1px;position:absolute;padding:0}
+.box-flow aside button:focus{position:absolute;bottom:48px;width:155px}
+.box-flow header > div{margin-right:auto;font-size:12px}
+.box-flow header dialog div{margin:0;font-size:inherit}
+.box-flow canvas{grid-area:2/1}
+.box-flow footer[hidden]{display:none}
+.box-flow .picker{grid-area:2/1/4;text-align:center;align-self:center;padding-bottom:68px}
+.box-flow .picker h1{font:600 24px serif;letter-spacing:.14em;margin-bottom:32px}
+.box-flow .picker button{margin:8px;padding:24px;font:600 18px serif;letter-spacing:.1em;border-radius:18px}
+.box-flow .picker i{display:block;width:100px;height:100px;border-radius:12px;margin:0 auto 20px;background:linear-gradient(145deg,#173564,#4e9ecb 46%,#affaee 58%,#3864a3 85%)}
+.box-flow dialog{box-sizing:border-box;width:min(560px,94vw);max-height:86dvh;margin:auto;padding:22px;color:inherit;background:#112038;border:1px solid #607692;border-radius:18px}
+.box-flow dialog::backdrop{background:#061123b8}
+.box-flow .dismiss{float:right}
+.box-flow dialog h2{font:600 20px serif;margin:6px 0 24px}
+.box-flow dialog h3{font:bold 14px system-ui;margin:14px 0}
+.box-flow ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(106px,1fr));padding:0;gap:10px;list-style:none;margin:12px 0 20px}
+.box-flow li{position:relative;padding:10px;border:1px solid;border-radius:10px;background:#1d314c;color:#c4d6ed;font-size:13px}
+.box-flow li span{position:absolute;top:6px;right:7px;padding:2px 6px;border-radius:12px;background:#0b192d;color:#fff}
+.box-flow li div{padding:6px 0;color:#fff}
+.box-flow table{width:100%;border-collapse:collapse;margin-bottom:18px}
+.box-flow :is(td,th){padding:10px 4px;text-align:center;border-bottom:1px solid #39516a}
+.box-flow input[type=number]{width:100px;background:#213651;color:inherit}
+.box-flow [aria-disabled=true]{opacity:.55;cursor:default}
+@media(max-width:600px){
+.box-flow header{gap:5px;padding:0 8px}
+.box-flow header > div{font-size:11px;max-width:140px}
+.box-flow header > button,.box-flow summary{padding:8px 7px;font-size:12px;white-space:nowrap}
+.box-flow .picker button{display:flex;align-items:center;margin:16px auto;width:240px;gap:24px;padding:16px}
+.box-flow .picker i{margin:0;width:60px;height:60px}
+.box-flow nav button,.box-flow nav button:last-child{padding:10px 14px}
+}
+.box-flow .orders{display:flex;gap:6px}
+.box-flow .orders button{padding:8px 12px}
+.box-flow .orders [aria-pressed=true]{background:#92f1df;color:#0a263b}
+.box-flow dialog h3 b{margin-right:6px}

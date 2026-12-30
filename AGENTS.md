@@ -8,7 +8,7 @@
 
 ## Tech Stack
 
-- スタック: まだ入れていない。第一案は、元のリポと同じ three.js・React・Storybook・bun・biome（最初の Issue の計画で決める）。
+- スタック: TypeScript・three.js・React・Storybook・Vite・Bun・Biome
 - standards_version: 2026-12-29 (rev.160)
 - standards_domains: core, software
 - branch_policy: `unprotected`（作ったばかりで CI が無い。部品を入れる PR で CI を足したら見直す）
@@ -24,15 +24,22 @@
 
 ## Key Commands
 
-- dev: N/A（部品がまだ無い。部品を入れる PR で書く）
-- test: N/A（部品がまだ無い。部品を入れる PR で書く）
-- check: N/A（lint の道具をまだ入れていない）
+- dev: `bun run dev`
+- typecheck: `bun run typecheck`
+- check: `bun run check`
+- test: `bun run test`
+- build: `bun run build`
 - deploy: N/A（デプロイ先なし）
 
 ## Architecture
 
 | 場所 | 中身 |
 |---|---|
+| src/board3d/ | 盤面の動き、カメラ、HUD |
+| src/card-effects/ | カードの光り方、枠、奥行き |
+| src/pack-opening/ | パック開封の流れと効果音 |
+| src/shared/ | カードの型、箔と光の計算、動きを減らす設定 |
+| .storybook/ | 見本の並びと共通の CSS |
 | `design/spec.md` | 仕様。上書きで育てる。決定の表を持つ |
 | `.docs/plans/` | 設計と実装計画 |
 
