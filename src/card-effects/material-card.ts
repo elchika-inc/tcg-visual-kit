@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { FoilLight } from "../shared/light";
+import { type FoilLight, STATIC_LIGHT } from "../shared/light";
 import { extraFrameShader, makeVine } from "./extra-frames";
 import { frameDetailShader } from "./frame-detail";
 import {
@@ -206,6 +206,7 @@ const fragmentShader = `
  uniform bool hasArt, artOnly;
  uniform float bandWeight, full, gold, silver, sparkle, strength;
  #endif
+ uniform float fade;
  uniform sampler2D stamp;
  uniform vec3 base, lightInput;
  uniform vec4 weights;
@@ -303,7 +304,7 @@ ${noiseShader}
    #endif
    if(foilRim && frameOnly==0) color=applyRim(color,mm,light);
    if(artOnly && hasArt) color=picture;
-   gl_FragColor=vec4(color,1.);
+   gl_FragColor=vec4(color,fade);
    #else
    vec3 color=base*brightness+mix(.28,.055,ink)*gloss;
    color+=spectrum*(.08+.7*shine*shine)*(.42+gloss)*mix(1.,.32,ink);
@@ -431,6 +432,48 @@ function isAnimated(current: LinearShine, hasArt: boolean, artOnly?: boolean) {
 }
 
 export function createMaterialCard(initial: Selection, reduced: boolean, samples?: Samples) {
+  return buildMaterialCard(initial, reduced, samples);
+}
+
+/** 絵と設定を切り替えない面。光と透明度だけを作成後に動かす。 */
+export function createShineFace(settings: ShineSettings, url: string, toneMapped: boolean) {
+  const card = buildMaterialCard(
+    { ...settings, art: "face" },
+    true,
+    { urls: { face: url }, artOnly: false },
+    { toneMapped },
+  );
+  card.update({ x: 0, y: 0 }, STATIC_LIGHT, 0);
+  const { fade, lightInput, strength } = card.uniforms;
+  return {
+    mesh: card.mesh,
+    fade,
+    get status() {
+      return card.status;
+    },
+    illuminate({ x, y, intensity }: FoilLight) {
+      lightInput.value.set(x, y, intensity);
+      // 帯以外の反射やきらめきも、光を切ったときは消す。
+      strength.value = intensity > 0 ? settings.strength : 0;
+    },
+    dispose: card.dispose,
+  };
+}
+
+function makePatterns(samples: Samples | undefined, fixed?: LinearShine) {
+  return {
+    stamp: { value: fixed ? null : makeStamp() },
+    crest: { value: samples && (!fixed || fixed.watermark > 0) ? makeCrest() : null },
+    vineMap: { value: samples && (!fixed || fixed.vine > 0) ? makeVine() : null },
+  };
+}
+
+function buildMaterialCard(
+  initial: Selection,
+  reduced: boolean,
+  samples?: Samples,
+  fixedFace?: { toneMapped: boolean },
+) {
   let status: "loading" | "ready" | "error" = samples ? "loading" : "ready";
   const textures = new Map<string, THREE.Texture>();
   if (samples) {
@@ -453,14 +496,14 @@ export function createMaterialCard(initial: Selection, reduced: boolean, samples
     }
   }
   let selectedArt = initial.art;
-  const stamp = makeStamp();
+  let current = linearShine(initial);
   const rim = rimWeights(initial.rim);
   const uniforms = {
+    fade: { value: 1 },
     ringPitch: { value: 0.55 },
     foilRim: { value: rim.foil },
     rimRings: { value: rim.rings },
-    stamp: { value: stamp },
-    crest: { value: samples ? makeCrest() : null },
+    ...makePatterns(samples, fixedFace ? current : undefined),
     ripple: { value: 0 },
     scales: { value: 0 },
     hairline: { value: 0 },
@@ -476,7 +519,6 @@ export function createMaterialCard(initial: Selection, reduced: boolean, samples
     goldFrame: { value: 0 },
     extraWeights: { value: new THREE.Vector4() },
     archWeight: { value: 0 },
-    vineMap: { value: samples ? makeVine() : null },
     tier: { value: -1 },
     stoneType: { value: 0 },
     stoneCut: { value: 0 },
@@ -499,8 +541,12 @@ export function createMaterialCard(initial: Selection, reduced: boolean, samples
     lightInput: { value: new THREE.Vector3() },
     bend: { value: new THREE.Vector2() },
   };
-  const geometry = new THREE.PlaneGeometry(1, 88 / 63, 24, 32);
+  const geometry = fixedFace
+    ? new THREE.PlaneGeometry(1, 88 / 63)
+    : new THREE.PlaneGeometry(1, 88 / 63, 24, 32);
   const material = new THREE.ShaderMaterial({
+    transparent: Boolean(fixedFace),
+    toneMapped: fixedFace?.toneMapped ?? true,
     vertexShader,
     fragmentShader,
     uniforms,
@@ -521,12 +567,12 @@ export function createMaterialCard(initial: Selection, reduced: boolean, samples
     uniforms.tier.value = frameTier(m);
   }
   let cased = initial.cased;
-  let current = linearShine(initial);
   let from = current;
   let target = current;
   let start = 0;
   let requestDraw: () => void;
   return {
+    uniforms,
     mesh: new THREE.Mesh(geometry, material),
     get animated() {
       return isAnimated(current, uniforms.hasArt.value, samples?.artOnly);
@@ -616,7 +662,7 @@ export function createMaterialCard(initial: Selection, reduced: boolean, samples
     },
     dispose() {
       for (const texture of textures.values()) texture.dispose();
-      stamp.dispose();
+      uniforms.stamp.value?.dispose();
       uniforms.crest.value?.dispose();
       uniforms.vineMap.value?.dispose();
       geometry.dispose();
