@@ -1,0 +1,46 @@
+.board-overlay, .board-overlay * { pointer-events: none }
+.board-overlay { position:absolute; left:0; bottom:0; width:100%; overflow:hidden; user-select:none }
+.board-overlay svg { position:absolute; inset:0; width:100%; height:100%; fill:#fff; stroke-width:4; filter:drop-shadow(0 1px 2px #432275) }
+.board-overlay path { fill:none; stroke:#e4ceff; stroke-linecap:round }
+.board-overlay span {
+  position:absolute;
+  top:0;
+  left:0;
+  padding:4px;
+  color:white;
+  font:900 26px/1.2 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  -webkit-text-stroke:3px #442478;
+  paint-order:stroke fill;
+  text-shadow:0 2px 3px #271449;
+}
+
+.board-overlay svg:not(.thick-arrow) .inner { display:none }
+.board-overlay svg.thick-arrow { fill:#f08a24 }
+.board-overlay .thick-arrow path { stroke:#f08a24; stroke-width:14; stroke-linecap:butt; stroke-dasharray:var(--shaft) 10000 }
+.board-overlay .thick-arrow polygon.inner { fill:#14121f }
+.board-overlay .thick-arrow path.inner { stroke:#14121f; stroke-width:10 }
+
+.board-overlay :is(.target-label,.result-label) {
+  position:absolute;top:0;left:0;box-sizing:border-box;
+  background:#14121f;border:2px solid #f08a24;border-radius:8px;
+  color:#f3edff;text-align:center;font:700 13px/18px system-ui,sans-serif;
+  white-space:nowrap;padding:2px 8px;
+}
+.board-overlay .result-label {
+  width:86px;grid-template-columns:1fr 18px 1fr;align-items:center;
+  padding:5px;font-size:22px;line-height:26px;
+}
+.board-overlay .result-label b:nth-child(2){font-size:12px}
+.board-overlay .result-label b:last-child{grid-column:1/-1;color:#f08a24;font-size:15px;line-height:20px}
+
+.dice-label {
+  position:absolute;transform:translate(-50%,calc(-100% - 6px));pointer-events:none;
+  background:#14121f;color:#f3edca;border:2px solid #f08a24;border-radius:8px;
+  padding:4px 12px;white-space:nowrap;font:700 15px/1.4 system-ui,sans-serif;
+}
+
+.board-overlay svg.flow-arrow { filter:none }
+.board-overlay svg.flow-arrow > :is(path,polygon), .board-overlay svg:not(.flow-arrow) foreignObject { display:none }
+.board-overlay .flow-arrow canvas { display:block; width:100%; height:100% }

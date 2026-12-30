@@ -1,0 +1,74 @@
+name: 機能要望
+description: 新機能・改善の提案。AI エージェントがゴールを理解して実装 → 検証まで完走できる情報を書く
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: 起票前に `.docs/PROJECT_GOAL.md`（ゴールシート）の判定手順 3 問を通す。どの能力（C-###）を実現・改善するか、やらないこと（N-###）に当たらないか、原則（P-#）に反しないか
+
+  - type: input
+    id: capability
+    attributes:
+      label: 対応する能力
+      description: ゴールシートの C-### を書く。無ければ NEW と書き、ゴールに「ゴールシートへ足す能力」を含める（NEW はゴールシートの改訂 PR が先）
+      placeholder: C-005 または NEW
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: ゴール
+      description: なぜ必要か（背景）と何を達成したいか。「誰が・何をできるようになるか」で書く
+      placeholder: 通知先を Slack にも設定できるようにしたい。障害発生時にメールを見ていなくても気づけるようになる
+    validations:
+      required: true
+
+  - type: textarea
+    id: success-criteria
+    attributes:
+      label: 成功基準
+      description: この Issue を閉じてよい条件。観測可能な条件のチェックリストで書く（実装エージェントが完了ゲートの rubric としてそのまま使う）
+      placeholder: |
+        - [ ] /settings に Slack Webhook URL の入力欄がある
+        - [ ] テスト送信ボタンで実際に Slack にメッセージが届く
+        - [ ] 未設定でも既存のメール通知は壊れない
+    validations:
+      required: true
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: 判断の根拠
+      description: なぜこの形にするのか。選ばなかった案とその理由。誰が決めたか（人の指示・人の選択・エージェントの判断）が分かるように書く
+    validations:
+      required: false
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: スコープ外
+      description: この Issue でやらないことを明示する（実装エージェントの過剰実装・スコープ膨張を防ぐ）
+      placeholder: Discord 対応・通知テンプレートのカスタマイズはやらない
+    validations:
+      required: false
+
+  - type: textarea
+    id: hints
+    attributes:
+      label: 実装ヒント・参考
+      description: 関連ファイル・類似実装・参考 URL へのポインタ（任意）
+      placeholder: メール通知の実装は apps/api/src/notifications/ にある。同じ interface に載せられるはず
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: charter-check
+    attributes:
+      label: ゴールシートの判定
+      options:
+        - label: やらないこと（N-###）のどれにも当たらない
+          required: true
+        - label: 原則（P-#）のどれにも反しない
+          required: true

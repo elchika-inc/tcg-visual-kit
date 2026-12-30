@@ -1,0 +1,61 @@
+name: バグ報告
+description: 期待と異なる動作の報告。AI エージェントが再現 → 修正 → 検証まで完走できる情報を書く
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作（ゴール）
+      description: 本来どうあるべきか。この Issue が閉じられたときに成立している状態を書く
+      placeholder: /settings で保存ボタンを押すと設定が保存され、リロード後も保持されている
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作
+      description: 何が起きているか。エラーメッセージ・console 出力・スクリーンショットは加工せずそのまま貼る
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: 再現手順
+      description: AI エージェントがこの手順だけで再現できる粒度で書く（起動コマンド・URL・操作・前提データ）
+      placeholder: |
+        1. `vp run -r dev` で起動し http://<pj>.localhost/settings を開く
+        2. 通知先を変更して保存を押下する
+        3. ページをリロードする
+    validations:
+      required: true
+
+  - type: textarea
+    id: success-criteria
+    attributes:
+      label: 成功基準
+      description: この Issue を閉じてよい条件。観測可能な条件のチェックリストで書く（実装エージェントが完了ゲートの rubric としてそのまま使う）
+      placeholder: |
+        - [ ] 保存ボタン押下後に toast が表示される
+        - [ ] リロード後も設定値が保持されている
+        - [ ] console にエラーが出ない
+    validations:
+      required: true
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: 判断の根拠
+      description: なぜこの形にするのか。選ばなかった案とその理由。誰が決めたか（人の指示・人の選択・エージェントの判断）が分かるように書く
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 環境・補足
+      description: ブラウザ・OS・関連ログ・気づいたことなど（任意）
+    validations:
+      required: false

@@ -1,7 +1,31 @@
 # tcg-visual-kit
 
-カードゲームの見た目の部品（盤面・カード・パック開封）のテンプレ。次にカードゲームを作る時の出発点にする。
+カードゲームの見た目や動きを、PC の WebGL 対応ブラウザで試せます。見本の絵はコードで描き、効果音はブラウザで合成します。
 
-- いまは準備の段階で、部品はまだ入っていない。
-- 何を入れるか・入れないかは [design/spec.md](design/spec.md) に書く。
-- エージェント向けの決まりは [AGENTS.md](AGENTS.md)。
+## 見本を開く
+
+Bun を用意し、リポの直下で次の順に実行します。
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Storybook（http://localhost:6006）で、左の棚から見本を選びます。
+
+- 「カード」→「シミュレーター」で、光り方や枠を試せます。
+- 「パック開封」→「シミュレーター」で、袋を開ける流れを試せます。
+- 「盤面」→「動きの見本帳」で、カードの動きを見比べられます。
+
+部品を自分のゲームに移すときは、各ファイルの相対 import をたどってください。たとえば盤面からもパック開封の描画部品を使います。共通の型と光の計算は `src/shared/`、表示の土台は `.storybook/base.css` にあります。
+
+## 手元で確かめる
+
+| コマンド | 内容 |
+|---|---|
+| `bun run typecheck` | TypeScript の型検査 |
+| `bun run check` | Biome による lint と整形の確認 |
+| `bun run test` | ユニットテスト |
+| `bun run build` | Storybook を `storybook-static/` に出力 |
+
+[仕様](design/spec.md)と[開発時の決まり](AGENTS.md)も参照してください。
