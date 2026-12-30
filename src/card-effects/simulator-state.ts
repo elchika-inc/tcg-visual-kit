@@ -2,9 +2,11 @@ import {
   type Cut,
   type Filter,
   type Frame,
+  type FrameShape,
   findCut,
   findFilter,
   findFrame,
+  findFrameShape,
   findStone,
   type ShineSettings,
   type Stone,
@@ -21,6 +23,7 @@ export type SimulatorState = ShineSettings & {
   stone: Stone;
   cut: Cut;
   frame: Frame;
+  frameShape: FrameShape;
   rim: Rim;
   filter: Filter;
   hue: number;
@@ -33,6 +36,7 @@ export function initialState(): SimulatorState {
     cased: false,
     floaters: "なし",
     frame: "なし",
+    frameShape: "素材に合わせる",
     stone: "ルビー",
     cut: "ラウンド",
     rim: "なし",
@@ -61,6 +65,7 @@ export function changeSetting<K extends keyof SimulatorState>(
   next.stone = findStone(next.stone);
   next.cut = findCut(next.cut);
   next.frame = findFrame(next.frame);
+  next.frameShape = findFrameShape(next.frameShape);
   if (!floaterTypes.includes(next.floaters)) next.floaters = "なし";
   next.filter = findFilter(next.filter);
   if (!Number.isFinite(next.hue)) next.hue = 0;

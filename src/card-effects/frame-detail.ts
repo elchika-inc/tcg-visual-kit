@@ -229,7 +229,8 @@ export const frameDetailShader = `
    if(tier==2) base=mix(base,vec3(.012),coverage(roundedBox(abs(q)-vec2(halfSpan+.78,.66),.24),px));
    q.x-=clamp(floor((q.x+halfSpan)/1.56+.5)*1.56-halfSpan,-halfSpan,halfSpan);
    float d=(abs(q.x)+abs(q.y)-(tier>=3 ? .55 : .4))*.707107;
-   vec3 ink=tier<2 ? frameColor(vec3(42.,38.,34.)) : vec3(.95);
+   float opacity=dot(frameWeights,vec4(1.))+goldFrame;
+   vec3 ink=tier<2 ? mix(frameColor(vec3(42.,38.,34.)),vec3(.95),(frameWeights.w+goldFrame)/opacity) : vec3(.95);
    if(tier>=3){
      base*=1.-.86*coverage(d-.14,px);
      ink=mix(vec3(.25,.19,.13),vec3(1.,.97,.86),coverage(q.x-q.y,px));
@@ -262,9 +263,11 @@ export const frameDetailShader = `
        float shine=studio(dir+1.54*n,.026);
        if(frameWeights.z>0.) rim+=frameWeights.z*brokenFoil(p,w,dir,n,shine,px);
        if(frameWeights.w>0.) rim+=frameWeights.w*enamelMetal(p,w,dir,shine,false,px);
-       if(goldFrame>0.) rim+=goldFrame*setStone(enamelMetal(p,w,dir,shine,true,px),p,dir,light,px);
+       if(goldFrame>0.) rim+=goldFrame*enamelMetal(p,w,dir,shine,true,px);
      }
-     rim=marks(rim/opacity,p,px)*opacity;
+     rim/=opacity;
+     if(tier==4) rim=setStone(rim,p,dir,light,px);
+     rim=marks(rim,p,px)*opacity;
    }
    return art*(1.-opacity)+mix(picture*opacity,rim,coverage(-w,px));
  }

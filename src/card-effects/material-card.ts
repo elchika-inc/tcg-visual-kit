@@ -5,6 +5,7 @@ import { frameDetailShader } from "./frame-detail";
 import {
   filterWeights,
   findShine,
+  frameShapeIndex,
   frameTier,
   frameWeights,
   gemSettings,
@@ -394,6 +395,7 @@ function linearShine(settings: ShineSettings): LinearShine {
   return {
     ...pattern,
     ...gemSettings(settings),
+    frameShape: frameShapeIndex(settings.frameShape),
     ...frameWeights(settings.frame ?? "なし"),
     ...filterWeights(settings.filter ?? "なし"),
     hue: settings.hue ?? 0,
@@ -424,7 +426,7 @@ function extraWeight(m: LinearShine) {
 function isAnimated(current: LinearShine, hasArt: boolean, artOnly?: boolean) {
   // 帯の反射は視線と光源だけで決まる。全面の地の明暗は時刻でも変わる。
   if (artOnly && hasArt) return false;
-  if (current.goldFrame > 0) return true;
+  if (current.goldFrame > 0 || frameTier(current) === 4) return true;
   return current.strength > 0 && (current.band < 1 || current.full > 0);
 }
 
