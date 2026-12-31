@@ -74,6 +74,8 @@ export function stage(
   effects.visible = false;
   const light = after === "list" ? glow(effects) : undefined;
   const sparks = after === "list" ? particles(effects) : undefined;
+  // update の戻り値は当たりの粒だけ。溜めの粒も含む描画範囲を読む。
+  const points = effects.children.find((child): child is T.Points => child instanceof T.Points);
   if (after === "list") deck.add(effects);
   const level = list.tiers[orders[count][count - 1] ?? "n"];
   const enlargement = cards.map(() => 0);
@@ -361,7 +363,12 @@ export function stage(
 
   function readCard(mesh: T.Object3D, z = 0) {
     const { clientWidth: w, clientHeight: h } = canvas;
-    const project = (x: number) => mesh.localToWorld(new T.Vector3(x, 0, z)).project(camera);
+    const project = (x: number) => {
+      const v = new T.Vector3(x, 0, z);
+      // 束は場面の直下にある。単位を測るときだけ傾きを除く。
+      if (mesh === deck) return v.multiply(deck.scale).add(deck.position).project(camera);
+      return mesh.localToWorld(v).project(camera);
+    };
     const center = project(0),
       a = project(-width / 2),
       b = project(width / 2);
@@ -404,7 +411,8 @@ export function stage(
     effects.scale.set(width * l.scale, width * l.scale, width * 0.1);
     light?.update(l, clock, level);
     // 粒の側が溜めの長さを引き、当たりからの秒数に直す。
-    const live = sparks?.update(level, reveal, options.reduced, l.gain, false) ?? 0;
+    sparks?.update(level, reveal, options.reduced, l.gain, false);
+    const live = points?.geometry.drawRange.count ?? 0;
     setLighting(l.dark, 0.024 * l.shake, l.zoom, effects.visible ? live : 0);
   }
 
@@ -429,6 +437,7 @@ export function stage(
     }
   }
   function rotateFocus(m: T.Mesh, focus: boolean, dt: number, listing?: number) {
+    if (dt === 0) return;
     if (focus && input.dragging()) m.rotation.set(input.target.x, input.target.y, 0);
     else
       for (const axis of ["x", "y", "z"] as const)

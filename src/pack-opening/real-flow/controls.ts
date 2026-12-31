@@ -80,9 +80,9 @@ export function controls(
   );
   canvas.addEventListener(
     "pointerleave",
-    () => {
+    (e) => {
       hovering = false;
-      if (!grip && current() === "listed") hover();
+      if (!grip && e.pointerType !== "touch" && current() === "listed") hover();
       if (!grip) target.set(0, 0);
     },
     listener,
