@@ -1,20 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-  advance,
-  burst,
-  charge,
-  duration,
-  grid,
-  hit,
-  initial,
-  lights,
-  ratio,
-  spark,
-  spin,
-  stack,
-  strength,
-  toss,
-} from "./motion";
+import { burst, charge, duration, grid, hit, lights, ratio, spark, strength, toss } from "./rare";
 
 const tiers = [0, 1, 2, 3, 4] as const;
 for (const level of tiers) {
@@ -88,13 +73,6 @@ test("左右へ投げる → 画面半幅とカード幅の和を越え同じ向
     expect(p.yaw * dir).toBeGreaterThan(0);
   }
 });
-test("束 → 先頭は中央、下ほど下と奥", () => {
-  expect(stack(0).x).toBeCloseTo(0);
-  for (let i = 1; i < 6; i++) {
-    expect(stack(i).y).toBeLessThan(stack(i - 1).y);
-    expect(stack(i).z).toBeLessThan(stack(i - 1).z);
-  }
-});
 test("横長と縦長 → 3列と2列、端数行は中央", () => {
   expect(grid(1440, 900, 6)).toMatchObject({ columns: 3, rows: 2 });
   expect(grid(390, 844, 6)).toMatchObject({ columns: 2, rows: 3 });
@@ -120,29 +98,6 @@ test("1〜12枚 → 幅と高さの94%に全体が収まる", () => {
     }
   }
 });
-test("離した角度が半回転の前後 → 慣性の後に近い面で止まる", () => {
-  expect(spin(0.4 * Math.PI, 2, 6)).toBeCloseTo(0);
-  expect(spin(0.6 * Math.PI, -2, 6)).toBeCloseTo(Math.PI);
-});
-test("開封から5回投げる → どこからでも一覧へ進め、最後は溜めて見せる", () => {
-  let s = advance(initial, 3, "open");
-  expect(s.phase).toBe("opening");
-  s = advance(s, 3, "done");
-  for (let i = 0; i < 5; i++) {
-    expect(s).toMatchObject({ phase: "cards", index: i });
-    expect(advance(s, 3, "all").phase).toBe("result");
-    s = advance(advance(s, 3, "next"), 3, "done");
-  }
-  expect(s.phase).toBe("last");
-  expect(advance(s, 1, "done").phase).toBe("shown");
-  s = advance(s, 3, "done");
-  expect(s.phase).toBe("charge");
-  s = advance(s, 3, "done");
-  expect(s.phase).toBe("shown");
-  expect(advance(s, 3, "all").phase).toBe("result");
-  expect(advance(s, 3, "reset")).toEqual({ ...initial, left: 23 });
-  expect(advance({ ...s, left: 0 }, 3, "reset")).toEqual({ ...initial, left: 0 });
-});
 test("負・NaN・同時刻 → 値が有限で再現する", () => {
   for (const t of [-1, Number.NaN, 0, 0.4, 1.5]) {
     const snapshot = () => [
@@ -151,7 +106,6 @@ test("負・NaN・同時刻 → 値が有限で再現する", () => {
       lights(3, t, true),
       spark(1, t, 3),
       toss(t, 2, 1),
-      { angle: spin(1, 0, t) },
     ];
     expect(snapshot()).toEqual(snapshot());
     for (const o of snapshot()) expect(Object.values(o).every(Number.isFinite)).toBe(true);

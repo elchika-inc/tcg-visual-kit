@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { ratio } from "../box-flow/motion";
 import { angles, focusScale, inGrid, inStack, layout, lengthOf, lighting, tiers } from "./list";
 import { type Flow, next, pick, slot, width } from "./motion";
+import { ratio } from "./rare";
 
 for (const count of [5, 11]) {
   test(`${count} 枚を引き出す → 1 枚ずつ送り、最後の演出から一覧へ進む`, () => {

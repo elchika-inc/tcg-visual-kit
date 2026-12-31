@@ -1,6 +1,6 @@
 import { MathUtils } from "three";
-import { clamp, duration, follow, grid, lights, ratio, toss } from "../box-flow/motion";
 import { type Flow, slot, width } from "./motion";
+import { clamp, duration, follow, grid, lights, ratio, toss } from "./rare";
 
 export const tiers = { n: 0, r: 1, sr: 2, ur: 3 } as const;
 export type Level = (typeof tiers)[keyof typeof tiers];

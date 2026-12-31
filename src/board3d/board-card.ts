@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { createCardFace } from "../pack-opening/presentations/foil3d/card-mesh";
 import { cardBack } from "../shared/card-face";
 import { cardHeight } from "./board-layout";
+import { createCardFace } from "./card-mesh";
 
 function roundedCard() {
   const shape = new THREE.Shape();

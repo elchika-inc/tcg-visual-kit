@@ -1,5 +1,4 @@
 import * as T from "three";
-import { glow, particles } from "../box-flow/visuals";
 import { disposeGroup, housing } from "../real-case/model";
 import { hasSnapped, pose, snaps } from "../real-case/motion";
 import { model } from "../real-pack/model";
@@ -25,6 +24,7 @@ import {
   width,
   zoom,
 } from "./motion";
+import { glow, particles } from "./rare-visuals";
 
 export const counts = { created: 0, disposed: 0 };
 type Options = { still: boolean; reduced: boolean };
