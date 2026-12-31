@@ -2,10 +2,11 @@ import * as T from "three";
 import { frameShader, noiseShader } from "../../card-effects/material-card";
 import { frameTier, frameWeights } from "../../card-effects/materials";
 import { ringLightShader, ringPitchMm } from "../../card-effects/ring-light";
-import { artwork, palette } from "../presentations/foil3d/story-art";
+import type { CardRarity } from "../../shared/card";
+import { cardFront } from "../../shared/card-face";
 import { thickness, width } from "./motion";
 
-type Rarity = keyof typeof palette;
+type Rarity = CardRarity;
 const frames = { n: "鋼", r: "割れた箔", sr: "クロム", ur: "金" } as const;
 const edges = { n: 0xe2e5ed, r: 0x9bd5ff, sr: 0xffc24d, ur: 0xffdafa };
 const height = (width * 88) / 63;
@@ -39,7 +40,7 @@ function plate(front: T.ShaderMaterial, rarity: Rarity) {
   geometry.addGroup(0, caps.count / 2, 0);
   geometry.addGroup(caps.count / 2, caps.count / 2, 1);
   geometry.addGroup(sides.start, sides.count, 2);
-  const back = new T.MeshBasicMaterial({ color: 0x152137 });
+  const back = new T.MeshBasicMaterial({ color: 0x18233f });
   const edge = new T.MeshStandardMaterial({
     color: edges[rarity],
     metalness: 0.65,
@@ -70,7 +71,7 @@ export function card(
   seconds: T.IUniform<number>,
   reducedMotion: T.IUniform<boolean>,
 ) {
-  const art = new T.TextureLoader().load(artwork(rarity.toUpperCase(), palette[rarity], 880));
+  const art = new T.TextureLoader().load(cardFront(rarity));
   art.colorSpace = T.SRGBColorSpace;
   const light = new T.Vector2();
   const brightness = { value: 1 },

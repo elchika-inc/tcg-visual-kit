@@ -151,7 +151,6 @@ test("補間率が半分 → 全項目が中間値になる", () => {
     marble: 0,
     neon: 0,
     vine: 0,
-    arch: 0,
     monochrome: 0.5,
     selective: 0,
     duotone: 0,
@@ -292,13 +291,12 @@ test("枠の一覧 → なしを先頭に12種類が並び、未知の名前は�
     "大理石",
     "ネオン",
     "唐草",
-    "アーチ",
   ]);
   expect(findFrame("雪")).toBe("なし");
   frames.forEach((name, index) => {
     expect(findFrame(name)).toBe(name);
     expect(Object.values(frameWeights(name))).toEqual(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => Number(i === index)),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => Number(i === index)),
     );
   });
 });
@@ -315,13 +313,9 @@ test("枠を補間中に切り替える → 重みは非負で合計は1以下",
   }
 });
 
-test("アーチから唐草へ半分切り替える → 両方の重みが半分になる", () => {
-  const m = interpolate(
-    { ...a, ...frameWeights("アーチ") },
-    { ...a, ...frameWeights("唐草") },
-    0.5,
-  );
-  expect(m.arch).toBe(0.5);
+test("木から唐草へ半分切り替える → 両方の重みが半分になる", () => {
+  const m = interpolate({ ...a, ...frameWeights("木") }, { ...a, ...frameWeights("唐草") }, 0.5);
+  expect(m.wood).toBe(0.5);
   expect(m.vine).toBe(0.5);
 });
 

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { artwork, palette } from "../presentations/foil3d/story-art";
+import { cardFront } from "../../shared/card-face";
 import type { Motion } from "./motion";
 
 export function stack() {
@@ -7,7 +7,7 @@ export function stack() {
   const geometry = new T.PlaneGeometry(0.8, (0.8 * 880) / 630);
   const loader = new T.TextureLoader();
   const cards = (["sr", "ur", "n", "r", "sr"] as const).map((rarity, i) => {
-    const map = loader.load(artwork(rarity.toUpperCase(), palette[rarity], 880));
+    const map = loader.load(cardFront(rarity));
     map.colorSpace = T.SRGBColorSpace;
     const material = new T.MeshBasicMaterial({ map, toneMapped: false });
     const card = new T.Mesh(geometry, material);

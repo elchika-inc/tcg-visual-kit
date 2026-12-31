@@ -155,7 +155,6 @@ export const frames = [
   "大理石",
   "ネオン",
   "唐草",
-  "アーチ",
 ] as const;
 export type Frame = (typeof frames)[number];
 
@@ -175,7 +174,6 @@ export function frameWeights(frame: Frame) {
     marble: Number(frame === "大理石"),
     neon: Number(frame === "ネオン"),
     vine: Number(frame === "唐草"),
-    arch: Number(frame === "アーチ"),
   };
 }
 

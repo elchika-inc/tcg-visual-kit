@@ -1,5 +1,5 @@
 import * as T from "three";
-import { artwork, palette } from "../presentations/foil3d/story-art";
+import { cardBack, cardFront } from "../../shared/card-face";
 import {
   burst,
   clamp,
@@ -16,20 +16,23 @@ export const labels = ["N", "R", "SR", "UR", "EX"] as const;
 export const colors = ["#edf6ff", "#99dcff", "#ffd77a", "#ffa2d8", "#ff990e"] as const;
 export function deck(scene: T.Scene) {
   const loader = new T.TextureLoader();
+  const back = loader.load(cardBack());
+  back.colorSpace = T.SRGBColorSpace;
   const arts = [
-    palette.n,
-    palette.r,
-    palette.sr,
-    palette.ur,
-    ["#341c16", "#ce771c", "#fff999"],
-  ].map((p, i) => {
-    const map = loader.load(artwork(labels[i] ?? "", p, 880));
+    cardFront("n"),
+    cardFront("r"),
+    cardFront("sr"),
+    cardFront("ur"),
+    cardFront("ur", { label: "EX", colors: ["#341c16", "#ce771c", "#fff999"], figure: "hexagon" }),
+  ].map((url) => {
+    const map = loader.load(url);
     map.colorSpace = T.SRGBColorSpace;
     return map;
   });
   const geometry = new T.PlaneGeometry(1, ratio, 36, 2);
   const cards = Array.from({ length: 6 }, () => {
     const u = {
+      back: { value: back },
       art: { value: arts[0] },
       foil: { value: 0 },
       tier: { value: 0 },
@@ -51,6 +54,7 @@ export function deck(scene: T.Scene) {
  }`,
       fragmentShader: `varying vec2 face;
  uniform sampler2D art;
+ uniform sampler2D back;
  uniform float tilt,foil,tier,white,brightness;
  void main(){
  vec2 p=(face-.5)*vec2(1.,1.3968);
@@ -65,11 +69,7 @@ export function deck(scene: T.Scene) {
  if(tier>=3.) ink+=foil*rainbow*.29*pow(.5+.5*cos(a*12.),5.);
  if(border>.48) ink=mix(ink,vec3(.74,.72,.59),.55);
  if(!gl_FrontFacing){
- float r=length(p),theta=atan(p.y,p.x);
- float crest=abs(r-.2-.05*cos(8.*theta));
- float lines=cos(95.*r+sin(theta*12.)*2.);
- ink=vec3(.008,.023,.09)+vec3(.03,.07,.16)*(.5+.5*lines);
- if(crest<.009||abs(r-.32)<.006||abs(border-.457)<.004) ink=vec3(.99,.68,.24);
+ ink=texture2D(back,face).rgb;
  }
  gl_FragColor=vec4(mix(ink,vec3(1.),white)*brightness,1.);
  }`,
@@ -89,6 +89,7 @@ export function deck(scene: T.Scene) {
   return {
     cards,
     dispose() {
+      back.dispose();
       for (const a of arts) a.dispose();
       geometry.dispose();
       for (const c of cards) c.mesh.material.dispose();

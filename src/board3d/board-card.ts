@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createCardFace } from "../pack-opening/presentations/foil3d/card-mesh";
+import { cardBack } from "../shared/card-face";
 import { cardHeight } from "./board-layout";
 
 function roundedCard() {
@@ -20,23 +21,7 @@ function roundedCard() {
 }
 
 export function createBack() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 630;
-  canvas.height = 880;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("裏面を描けません");
-  ctx.fillStyle = "#141635";
-  ctx.fillRect(0, 0, 630, 880);
-  ctx.strokeStyle = "#b79bff";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(28, 28, 574, 824);
-  ctx.translate(315, 440);
-  for (let i = 0; i < 24; i++) {
-    ctx.rotate(Math.PI / 12);
-    ctx.strokeStyle = i % 3 === 0 ? "#e6dcff" : "#7354ca";
-    ctx.strokeRect(-165, -165, 330, 330);
-  }
-  const map = new THREE.CanvasTexture(canvas);
+  const map = new THREE.TextureLoader().load(cardBack());
   map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshPhysicalMaterial({
     map,

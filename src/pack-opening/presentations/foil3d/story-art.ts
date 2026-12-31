@@ -1,11 +1,4 @@
-export const palette = {
-  n: ["#162941", "#71bdba", "#f3edca"],
-  r: ["#28103d", "#e34763", "#ffcb85"],
-  sr: ["#13144c", "#7255ef", "#88ffff"],
-  ur: ["#381531", "#fb772c", "#fffac2"],
-};
-
-export const cardTitle = "天の稜線";
+const cardTitle = "天の稜線";
 
 export function artwork(label: string, colors: string[], height: number) {
   const [night, dawn, sun] = colors;

@@ -228,22 +228,6 @@ export const frameDetailShader = `
    return base;
  }
 
- vec3 marks(vec3 base,vec2 p,float px){
-   float halfSpan=.78*float(tier);
-   vec2 q=vec2(p.x,p.y+44.-(tier>=3 ? 1.54 : widths[tier]*.5));
-   if(abs(q.x)>halfSpan+1. || abs(q.y)>1.) return base;
-   if(tier==2) base=mix(base,vec3(.012),coverage(roundedBox(abs(q)-vec2(halfSpan+.78,.66),.24),px));
-   q.x-=clamp(floor((q.x+halfSpan)/1.56+.5)*1.56-halfSpan,-halfSpan,halfSpan);
-   float d=(abs(q.x)+abs(q.y)-(tier>=3 ? .55 : .4))*.707107;
-   float opacity=dot(frameWeights,vec4(1.))+goldFrame+foilFrame;
-   vec3 ink=tier<2 ? mix(frameColor(vec3(42.,38.,34.)),vec3(.95),(frameWeights.w+goldFrame)/opacity) : vec3(.95);
-   if(tier>=3){
-     base*=1.-.86*coverage(d-.14,px);
-     ink=mix(vec3(.25,.19,.13),vec3(1.,.97,.86),coverage(q.x-q.y,px));
-   }
-   return mix(base,ink,coverage(d,px));
- }
-
  vec3 foilSurface(vec2 p,vec2 light){
    float v=dot(p,vec2(.016,.011))+dot(light,vec2(.85,.24));
    vec3 rainbow=.5+.5*cos(tau*(v+light.y*.35+vec3(0.,.333,.667)));
@@ -289,7 +273,6 @@ export const frameDetailShader = `
      rim/=opacity;
      if(tier==4) rim=setStone(rim,p,dir,light,px);
      if(tier==5) rim=mix(vec3(.009,.011,.022),rim,metal);
-     else rim=marks(rim,p,px);
      rim*=opacity;
    }
    return art*(1.-opacity)+mix(picture*opacity,rim,coverage(-w,px));

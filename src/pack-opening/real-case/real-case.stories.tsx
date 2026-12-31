@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
+import { cardName } from "../../shared/card-face";
 import { usePrefersReducedMotion } from "../../shared/use-prefers-reduced-motion";
 import { counts, stage } from "./stage";
 
@@ -23,7 +24,7 @@ function RealCase() {
         ref={canvas}
         data-real-case=""
         tabIndex={0}
-        aria-label="天の稜線。クリック、Space、Enter でケースに入れる。ドラッグで回し、もう一度押すと束に戻る"
+        aria-label={`${cardName}。クリック、Space、Enter でケースに入れる。ドラッグで回し、もう一度押すと束に戻る`}
         style={{ display: "block", width: "100%", height: "100dvh", touchAction: "none" }}
       />
       <div style={{ position: "absolute", top: 8, left: 8, display: "flex", gap: 10 }}>

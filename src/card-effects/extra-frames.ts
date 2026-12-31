@@ -39,7 +39,6 @@ export function makeVine() {
 
 export const extraFrameShader = `
  uniform vec4 extraWeights;
- uniform float archWeight;
  uniform sampler2D vineMap;
 
  vec3 woodSurface(vec2 p,vec2 d,float e,vec2 light,float px){
@@ -92,38 +91,10 @@ export const extraFrameShader = `
    return metal*(.48+1.7*studio(dir+relief*.85,.095));
  }
 
- vec3 archFrame(vec3 art,vec2 p,vec2 dir,float px){
-   vec2 v=p-vec2(0.,12.);
-   float radius=length(vec2(v.x,max(v.y,0.)));
-   float w=max(radius-27.,-p.y-39.5);
-   if(w< -px) return art;
-   float row=floor(p.y/6.);
-   vec2 block=vec2(p.x+6.*row,p.y);
-   vec2 joint=vec2(6.,3.)-abs(mod(block,vec2(12.,6.))-vec2(6.,3.));
-   float seam=min(joint.x,joint.y);
-   float stone=randomCell(floor(block/vec2(12.,6.)));
-   // くさび石の帯の内外で、同じ円弧と下端から目地までの距離を測る。
-   float border=max(w-4.25,-v.y);
-   if(border<.5+px){
-     float angle=atan(max(v.y,0.),v.x)*15./3.141593;
-     float radial=(.5-abs(fract(angle)-.5))*5.65;
-     float wedge=coverage(border,px);
-     seam=min(abs(border),mix(seam,radial,wedge));
-     stone=mix(stone,.3+.7*randomCell(vec2(floor(angle),1.)),wedge);
-   }
-   float grit=(noiseAt(4.*p)-.5)*(1.-smoothstep(.12,.4,px));
-   float shade=.44+.28*stone+.19*grit+.32*studio(dir,.36);
-   shade*=1.-.78*coverage(seam-.13,px);
-   shade+=.21*coverage(abs(seam-.27)-.09,px);
-   shade*=.54+.46*smoothstep(0.,.65,w);
-   return mix(art,vec3(.62,.49,.35)*shade,coverage(-w,px));
- }
-
  vec3 extraFrames(vec3 art,vec2 p,vec2 light){
    float px=max(fwidth(p.x),fwidth(p.y));
    vec2 dir=light*1.5-p/70.;
    vec3 delta=vec3(0.);
-   if(archWeight>0.) delta+=archWeight*(archFrame(art,p,dir,px)-art);
    vec2 d=halfCard-abs(p);
    if(min(d.x,d.y)>12.) return delta;
    float e=-roundedBox(-d,6.);

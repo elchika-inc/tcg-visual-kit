@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useId, useRef, useState } from "react";
-import { artwork, palette } from "../pack-opening/presentations/foil3d/story-art";
+import type { CardRarity } from "../shared/card";
+import { cardFront, palette } from "../shared/card-face";
 import { usePrefersReducedMotion } from "../shared/use-prefers-reduced-motion";
 import { readCardImage } from "./card-image";
 import { createStage, getLiveStageCount, type StageObject } from "./card-stage";
@@ -37,7 +38,7 @@ const grayUrl =
     '<svg xmlns="http://www.w3.org/2000/svg" width="63" height="88"><rect width="63" height="88" fill="#808080"/></svg>',
   );
 const samples = Object.fromEntries(
-  Object.entries(palette).map(([key, colors]) => [key, artwork(key.toUpperCase(), colors, 880)]),
+  (Object.keys(palette) as CardRarity[]).map((key) => [key, cardFront(key)]),
 );
 const graySamples = Object.fromEntries(Object.keys(samples).map((key) => [key, grayUrl]));
 

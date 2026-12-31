@@ -520,7 +520,6 @@ function buildMaterialCard(
     goldFrame: { value: 0 },
     foilFrame: { value: 0 },
     extraWeights: { value: new THREE.Vector4() },
-    archWeight: { value: 0 },
     tier: { value: -1 },
     stoneType: { value: 0 },
     stoneCut: { value: 0 },
@@ -559,14 +558,13 @@ function buildMaterialCard(
     uniforms.goldFrame.value = m.goldFrame;
     uniforms.foilFrame.value = m.foilFrame;
     // 追加枠の重みがゼロなら元のプログラムを使い、演算の丸めも維持する。
-    const extra = m.wood + m.marble + m.neon + m.vine + m.arch > 0;
+    const extra = m.wood + m.marble + m.neon + m.vine > 0;
     if (extra !== Boolean(material.defines.EXTRA_FRAMES)) {
       if (extra) material.defines.EXTRA_FRAMES = 1;
       else delete material.defines.EXTRA_FRAMES;
       material.needsUpdate = true;
     }
     uniforms.extraWeights.value.set(m.wood, m.marble, m.neon, m.vine);
-    uniforms.archWeight.value = m.arch;
     uniforms.tier.value = frameTier(m);
   }
   let cased = initial.cased;

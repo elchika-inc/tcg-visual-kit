@@ -1,8 +1,8 @@
 import { DirectionalLight, Mesh, MeshPhysicalMaterial, PMREMGenerator } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { cardTitle } from "../pack-opening/presentations/foil3d/story-art";
 import { label } from "../pack-opening/real-case/label";
 import { disposeGroup, housing } from "../pack-opening/real-case/model";
+import { cardName } from "../shared/card-face";
 import type { SetCase } from "./card-stage";
 import type { SimulatorState } from "./simulator-state";
 
@@ -32,7 +32,7 @@ export function connectCase(mount: SetCase) {
       return;
     }
     mount((scene, renderer, mesh) => {
-      const slab = housing(1, { name: cardTitle, rarity: next });
+      const slab = housing(1, { name: cardName, rarity: next });
       // housing の部品で絵を貼っているのは上の札だけ。
       for (const part of slab.children) {
         if (

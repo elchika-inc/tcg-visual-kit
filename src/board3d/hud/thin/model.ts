@@ -1,3 +1,4 @@
+import { cardName } from "../../../shared/card-face";
 export const phases = ["ドロー", "スタンバイ", "メイン 1", "バトル", "メイン 2", "エンド"];
 export const slots = [1, 2, 3, 4, 5];
 export const flows = ["操作", "置き場", "応答", "選択"] as const;
@@ -49,11 +50,11 @@ export const initial: State = {
   chain: [3],
   occupied: [3],
   log: [
-    { id: 1, text: "天の稜線の効果", chain: true },
+    { id: 1, text: `${cardName}の効果`, chain: true },
     { id: 2, text: "相手の応答を打ち消した", cancelled: true },
   ],
   noticeId: 0,
-  notice: "相手がこちらのドローに対して行動中: 天の稜線",
+  notice: `相手がこちらのドローに対して行動中: ${cardName}`,
   paused: false,
   speed: 1,
   manual: false,
@@ -110,7 +111,7 @@ function choose(s: State, n: number): State {
         flow: "応答",
         occupied: [...s.occupied, n],
         chain: [n, ...s.chain],
-        log: record(s, `枠 ${n} に天の稜線を通常召喚`, true),
+        log: record(s, `枠 ${n} に${cardName}を通常召喚`, true),
       };
     case "応答":
       if (n > 2) return s;
@@ -156,7 +157,7 @@ export function update(s: State, a: Action): State {
             selected: null,
             flow: null,
             chain: [],
-            log: record(s, `天の稜線（${s.selected}）を手札に加えた`),
+            log: record(s, `${cardName}（${s.selected}）を手札に加えた`),
             hidden: s.hidden.filter((p) => p !== "知らせ"),
             noticeId: s.log.length + 1,
             notice: "相手の応答を待っています",

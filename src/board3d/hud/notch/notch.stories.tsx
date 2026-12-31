@@ -13,7 +13,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useEffect, useReducer } from "react";
-import { artwork, cardTitle, palette } from "../../../pack-opening/presentations/foil3d/story-art";
+import { cardFront, cardName } from "../../../shared/card-face";
 import type { BoardOptions } from "../../board-stage";
 import { Board3d } from "../../board3d";
 import { initial, type Part, parts, resource, segments, tools, update } from "./state";
@@ -29,9 +29,9 @@ const icons = {
   ホーム: House,
   降参: Flag,
 };
-const imageUrl: BoardOptions["imageUrl"] = (r) => artwork(r.toUpperCase(), palette[r], 880);
-const images = [palette.n, palette.r, palette.sr, palette.ur, palette.n].map((p, i) =>
-  artwork(`${cardTitle} ${i + 1}`, p, 880),
+const imageUrl: BoardOptions["imageUrl"] = (r) => cardFront(r);
+const images = (["n", "r", "sr", "ur", "n"] as const).map((p, i) =>
+  cardFront(p, { name: `${cardName} ${i + 1}` }),
 );
 function Bar({ value, total }: { value: number; total: 5 | 6 }) {
   return (
@@ -49,7 +49,7 @@ function Player({ s, enemy = false }: { s: State; enemy?: boolean }) {
   const name = enemy ? "相手" : "あなた";
   return (
     <section className={`plate player ${enemy ? "enemy" : "self"}`} aria-label={`${name}の札`}>
-      <img width="45" height="62" src={images[enemy ? 1 : 2]} alt={cardTitle} />
+      <img width="45" height="62" src={images[enemy ? 1 : 2]} alt={cardName} />
       <small>{enemy ? "相手 · ふつう" : name}</small>
       <strong>{name}</strong>
       <div className="life">
@@ -244,7 +244,7 @@ function Cards({ s }: { s: State }) {
   return (
     <div className="cards">
       {s.hand.map((id) => (
-        <img key={id} src={images[id - 1]} alt={`${cardTitle} ${id}`} />
+        <img key={id} src={images[id - 1]} alt={`${cardName} ${id}`} />
       ))}
     </div>
   );

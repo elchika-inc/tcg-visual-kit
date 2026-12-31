@@ -1,11 +1,11 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
-import { cardTitle } from "../presentations/foil3d/story-art";
+import { cardName } from "../../shared/card-face";
 import { crest } from "../real-pack/crest";
 import { slabLabel } from "../samples/slab";
 
 const ink = "#060d1c",
   ice = "#50d2f2";
-export function label(count: number, rarity: string, spacing = 1, name: string = cardTitle) {
+export function label(count: number, rarity: string, spacing = 1, name: string = cardName) {
   const canvas = document.createElement("canvas");
   canvas.width = 1350;
   canvas.height = 300;

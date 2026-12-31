@@ -1,3 +1,5 @@
+import { cardName } from "../../../shared/card-face";
+
 const costs = [3, 1, 5, 2, 4, 1, 2];
 export type Entry = { id?: number; text: string; other?: boolean; note?: boolean };
 export type State = {
@@ -134,6 +136,6 @@ function play(s: State, action: number | "終了" | "詳細" | "召喚" | "セ�
     expanded: false,
     energy: s.energy - (action === "召喚" ? cost(id) : 0),
     hand: s.hand.filter((card) => card !== id),
-    logs: log(s, { id, text: `天の稜線を${action}。` }),
+    logs: log(s, { id, text: `${cardName}を${action}。` }),
   };
 }
