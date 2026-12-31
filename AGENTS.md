@@ -38,7 +38,7 @@
 | src/board3d/ | 盤面の動き、カメラ、HUD |
 | src/card-effects/ | カードの光り方、枠、奥行き |
 | src/pack-opening/ | パック開封の流れと効果音 |
-| src/shared/ | カードの型、箔と光の計算、動きを減らす設定 |
+| src/shared/ | カードの型、光の計算、動きを減らす設定 |
 | .storybook/ | 見本の並びと共通の CSS |
 | `design/spec.md` | 仕様。上書きで育てる。決定の表を持つ |
 | `.docs/plans/` | 設計と実装計画 |
