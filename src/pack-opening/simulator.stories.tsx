@@ -16,10 +16,15 @@ const flows = [
   ["box-flow", "箱から一覧まで"],
 ] as const;
 function Simulator() {
-  const [flow, select] = useState<(typeof flows)[number][0]>("samples");
+  const [flow, select] = useState<(typeof flows)[number][0]>("real-flow");
   const [sample, setSample] = useState(current);
   const [stopped, setStopped] = useState(false);
-  const [real, setReal] = useState<Settings>({ count: 5, depth: "none", frame: "none" });
+  const [real, setReal] = useState<Settings>({
+    count: 11,
+    depth: "solid",
+    frame: "detail",
+    after: "list",
+  });
   const [still, freeze] = useState(false);
   const preferred = usePrefersReducedMotion();
   const [box, setBox] = useState<Controls>({
@@ -91,6 +96,15 @@ function Simulator() {
               ]}
               value={real.frame}
               change={(frame) => setReal({ ...real, frame })}
+            />
+            <Choices<NonNullable<Settings["after"]>>
+              label="開けたあと"
+              choices={[
+                ["case", "束をめくってケースへ"],
+                ["list", "1 枚ずつ送って一覧へ"],
+              ]}
+              value={real.after ?? "case"}
+              change={(after) => setReal({ ...real, after })}
             />
             <label className="shine-toggle">
               止めて見る
