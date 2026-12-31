@@ -119,4 +119,3 @@
 }
 .frame-details figure {margin:0;min-width:0;}
 .frame-details figure > div {aspect-ratio: 2 / 3;}
-.rim-samples {grid-template-columns:repeat(3,minmax(240px,1fr));}

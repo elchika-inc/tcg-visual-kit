@@ -1,7 +1,7 @@
 import * as T from "three";
 import { frameShader, noiseShader } from "../../card-effects/material-card";
 import { frameTier, frameWeights } from "../../card-effects/materials";
-import { rimShader, rimWeights, ringPitchMm } from "../../card-effects/rim";
+import { ringLightShader, ringPitchMm } from "../../card-effects/ring-light";
 import { artwork, palette } from "../presentations/foil3d/story-art";
 import { thickness, width } from "./motion";
 
@@ -48,13 +48,14 @@ function plate(front: T.ShaderMaterial, rarity: Rarity) {
   return new T.Mesh(geometry, [back, front, edge]);
 }
 
-function detailUniforms(rarity: Rarity) {
-  const weights = frameWeights(frames[rarity]);
+function detailUniforms(rarity: Rarity, detail: boolean) {
+  const weights = frameWeights(detail ? frames[rarity] : "虹の箔");
   return {
     frameWeights: {
       value: new T.Vector4(weights.paper, weights.steel, weights.shards, weights.chrome),
     },
     goldFrame: { value: weights.goldFrame },
+    foilFrame: { value: weights.foilFrame },
     tier: { value: frameTier(weights) },
     frameOnly: { value: 0 },
     stoneType: { value: 0 },
@@ -71,19 +72,19 @@ export function card(
 ) {
   const art = new T.TextureLoader().load(artwork(rarity.toUpperCase(), palette[rarity], 880));
   art.colorSpace = T.SRGBColorSpace;
-  const rim = rimWeights(rarity === "ur" ? "細い箔（特別）" : "細い箔");
   const light = new T.Vector2();
   const brightness = { value: 1 },
     pitch = { value: 0.55 };
   const material = new T.ShaderMaterial({
     uniforms: {
       art: { value: art },
-      foilRim: { value: rim.foil },
-      rimRings: { value: rim.rings },
+      ringAmount: { value: Number(rarity === "ur") },
       ringPitch: pitch,
       light: { value: light },
       brightness,
-      ...(detail ? { ...detailUniforms(rarity), seconds, reducedMotion } : {}),
+      ...detailUniforms(rarity, detail),
+      seconds,
+      reducedMotion,
     },
     vertexShader: `varying vec2 coord;
 void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -93,20 +94,22 @@ uniform vec2 light;
 uniform float brightness;
 const float tau=6.2831853;
 float stripe(float phase){return cos(phase)*(1.-smoothstep(.9,3.14,fwidth(phase)));}
-${
-  detail
-    ? `uniform float seconds;
- ${noiseShader}
- ${frameShader}`
-    : ""
-}
-${rimShader}
+uniform float seconds;
+uniform float ringAmount;
+${noiseShader}
+${frameShader}
+${ringLightShader}
 void main(){
  vec2 mm=(coord-.5)*vec2(63.,88.);
  if(length(max(abs(mm)-vec2(28.5,41.),0.))>3.) discard;
  vec3 color=texture2D(art,coord).rgb;
- ${detail ? "color=framed(color,mm,light);" : ""}
- if(foilRim) color=applyRim(color,mm,light);
+ color=framed(color,mm,light);
+ vec2 q=abs(mm)-vec2(28.5,41.);
+ float edge=3.-length(max(q,0.))-min(max(q.x,q.y),0.);
+ float inside=smoothstep(1.28-.5*fwidth(edge),1.28+.5*fwidth(edge),edge);
+ vec4 glow=ringGlow(mm,light,ringAmount);
+ float headroom=1.-clamp(dot(color,vec3(.2126,.7152,.0722)),0.,1.);
+ color=mix(color,color+glow.a*glow.rgb*headroom,inside);
  gl_FragColor=vec4(color*brightness,1.);
  #include <colorspace_fragment>
 }`,

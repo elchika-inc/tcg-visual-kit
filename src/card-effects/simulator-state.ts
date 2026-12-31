@@ -12,8 +12,6 @@ import {
   type Stone,
 } from "./materials";
 
-import { findRim, type Rim } from "./rim";
-
 export const floaterTypes = ["なし", "紙片", "輪", "星"] as const;
 export type Floater = (typeof floaterTypes)[number];
 
@@ -24,7 +22,7 @@ export type SimulatorState = ShineSettings & {
   cut: Cut;
   frame: Frame;
   frameShape: FrameShape;
-  rim: Rim;
+  rings: boolean;
   filter: Filter;
   hue: number;
   art: "n" | "r" | "sr" | "ur" | "none" | "file";
@@ -39,7 +37,6 @@ export function initialState(): SimulatorState {
     frameShape: "素材に合わせる",
     stone: "ルビー",
     cut: "ラウンド",
-    rim: "なし",
     filter: "なし",
     hue: 0,
     art: "sr",
@@ -47,6 +44,7 @@ export function initialState(): SimulatorState {
     apply: "overlay",
     tint: "虹",
     sparkle: false,
+    rings: false,
     strength: 0.8,
     bend: true,
     backdrop: "dark",
@@ -61,7 +59,6 @@ export function changeSetting<K extends keyof SimulatorState>(
   const next = { ...state, [key]: value };
   if (next.art === "none") next.apply = "full";
   next.strength = Math.max(0, Math.min(1, next.strength));
-  next.rim = findRim(next.rim);
   next.stone = findStone(next.stone);
   next.cut = findCut(next.cut);
   next.frame = findFrame(next.frame);

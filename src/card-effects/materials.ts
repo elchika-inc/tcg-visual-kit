@@ -150,6 +150,7 @@ export const frames = [
   "割れた箔",
   "クロム",
   "金",
+  "虹の箔",
   "木",
   "大理石",
   "ネオン",
@@ -169,6 +170,7 @@ export function frameWeights(frame: Frame) {
     shards: Number(frame === "割れた箔"),
     chrome: Number(frame === "クロム"),
     goldFrame: Number(frame === "金"),
+    foilFrame: Number(frame === "虹の箔"),
     wood: Number(frame === "木"),
     marble: Number(frame === "大理石"),
     neon: Number(frame === "ネオン"),
@@ -184,6 +186,7 @@ export const frameShapes = [
   "面取り",
   "銘板",
   "石座",
+  "二重の細線",
 ] as const;
 export type FrameShape = (typeof frameShapes)[number];
 
@@ -197,7 +200,7 @@ export function frameShapeIndex(shape: FrameShape = frameShapes[0]) {
 
 // 補間中も、対象の素材の重みが残っている間は有効な形を返す。
 export function frameTier(m: ReturnType<typeof frameWeights> & { frameShape?: number }) {
-  const weights = [m.paper, m.steel, m.shards, m.chrome, m.goldFrame];
+  const weights = [m.paper, m.steel, m.shards, m.chrome, m.goldFrame, m.foilFrame];
   const largest = Math.max(...weights);
   if (largest === 0) return -1;
   const shape = m.frameShape ?? -1;
@@ -221,6 +224,10 @@ export function gemSettings({ stone, cut }: Pick<ShineSettings, "stone" | "cut">
   return { stone: stones.indexOf(findStone(stone)), cut: cuts.indexOf(findCut(cut)) };
 }
 
+export function ringSettings({ rings }: Pick<ShineSettings, "rings">) {
+  return { rings: Number(rings ?? false) };
+}
+
 export type ShineSettings = {
   stone?: Stone;
   cut?: Cut;
@@ -232,6 +239,7 @@ export type ShineSettings = {
   apply: "overlay" | "full";
   tint: "虹" | "金" | "銀";
   sparkle: boolean;
+  rings?: boolean;
   strength: number;
   bend: boolean;
 };
@@ -245,6 +253,7 @@ export type LinearShine = Record<
   | "gold"
   | "silver"
   | "sparkle"
+  | keyof ReturnType<typeof ringSettings>
   | "strength"
   | keyof ReturnType<typeof filterWeights>
   | keyof ReturnType<typeof frameWeights>

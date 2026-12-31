@@ -11,9 +11,10 @@ import {
   gemSettings,
   interpolate,
   type LinearShine,
+  ringSettings,
   type ShineSettings,
 } from "./materials";
-import { type Rim, rimShader, rimWeights, ringPitchMm } from "./rim";
+import { ringLightShader, ringPitchMm } from "./ring-light";
 import { MAX_TILT, type Tilt } from "./tilt";
 
 const vertexShader = `
@@ -55,7 +56,7 @@ export const frameShader = `
  uniform int stoneType;
  uniform int stoneCut;
  uniform vec4 frameWeights;
- uniform float goldFrame;
+ uniform float goldFrame, foilFrame;
  uniform int frameOnly;
 
  vec3 frameColor(vec3 rgb){
@@ -74,7 +75,7 @@ export const frameShader = `
 
  vec3 framed(vec3 color, vec2 mm, vec2 light){
    if(frameOnly!=0) color=vec3(frameOnly==1 ? 0. : 1.);
-   float opacity=dot(frameWeights,vec4(1.))+goldFrame;
+   float opacity=dot(frameWeights,vec4(1.))+goldFrame+foilFrame;
    if(opacity==0.) return color;
 
    // 角の円弧から、直線部分の内側まで連続する距離。
@@ -204,7 +205,7 @@ const fragmentShader = `
    return result;
  }
  uniform bool hasArt, artOnly;
- uniform float bandWeight, full, gold, silver, sparkle, strength;
+ uniform float bandWeight, full, gold, silver, sparkle, ringLight, strength;
  #endif
  uniform float fade;
  uniform sampler2D stamp;
@@ -223,7 +224,7 @@ ${noiseShader}
  #ifdef SIMULATOR
  ${extraShineShader}
  ${frameShader}
- ${rimShader}
+ ${ringLightShader}
  #endif
 
  void main(){
@@ -282,6 +283,8 @@ ${noiseShader}
    }
    float seed=randomCell(floor(coord*vec2(150.,210.)));
    reflection+=sparkle*2.*smoothstep(.966,1.,seed)*pow(.5+.5*sin(seed*300.+u*19.),8.);
+   vec4 glow=ringGlow(mm,light,1.);
+   reflection+=ringLight*1.5*glow.a*glow.rgb;
    vec3 luma=vec3(.213,.715,.072);
    float energy=dot(reflection,luma);
    reflection=reflection*(1.-gold-silver)+energy*(gold*vec3(1.6,1.,.28)+silver);
@@ -302,7 +305,6 @@ ${noiseShader}
    #else
    color=framed(color,coord*vec2(63.,88.)-vec2(31.5,44.),light);
    #endif
-   if(foilRim && frameOnly==0) color=applyRim(color,mm,light);
    if(artOnly && hasArt) color=picture;
    gl_FragColor=vec4(color,fade);
    #else
@@ -396,6 +398,7 @@ function linearShine(settings: ShineSettings): LinearShine {
   return {
     ...pattern,
     ...gemSettings(settings),
+    ...ringSettings(settings),
     frameShape: frameShapeIndex(settings.frameShape),
     ...frameWeights(settings.frame ?? "なし"),
     ...filterWeights(settings.filter ?? "なし"),
@@ -412,7 +415,7 @@ function linearShine(settings: ShineSettings): LinearShine {
   };
 }
 
-type Selection = ShineSettings & { art: string; rim?: Rim; cased?: boolean };
+type Selection = ShineSettings & { art: string; cased?: boolean };
 type Samples = {
   urls: Record<string, string>;
   artOnly: boolean;
@@ -497,12 +500,10 @@ function buildMaterialCard(
   }
   let selectedArt = initial.art;
   let current = linearShine(initial);
-  const rim = rimWeights(initial.rim);
   const uniforms = {
     fade: { value: 1 },
     ringPitch: { value: 0.55 },
-    foilRim: { value: rim.foil },
-    rimRings: { value: rim.rings },
+    ringLight: { value: 0 },
     ...makePatterns(samples, fixedFace ? current : undefined),
     ripple: { value: 0 },
     scales: { value: 0 },
@@ -517,6 +518,7 @@ function buildMaterialCard(
     },
     frameWeights: { value: new THREE.Vector4() },
     goldFrame: { value: 0 },
+    foilFrame: { value: 0 },
     extraWeights: { value: new THREE.Vector4() },
     archWeight: { value: 0 },
     tier: { value: -1 },
@@ -555,6 +557,7 @@ function buildMaterialCard(
   function updateFrames(m: LinearShine) {
     uniforms.frameWeights.value.set(m.paper, m.steel, m.shards, m.chrome);
     uniforms.goldFrame.value = m.goldFrame;
+    uniforms.foilFrame.value = m.foilFrame;
     // 追加枠の重みがゼロなら元のプログラムを使い、演算の丸めも維持する。
     const extra = m.wood + m.marble + m.neon + m.vine + m.arch > 0;
     if (extra !== Boolean(material.defines.EXTRA_FRAMES)) {
@@ -597,9 +600,6 @@ function buildMaterialCard(
       textures.set("file", texture);
     },
     select(next: Selection) {
-      const weights = rimWeights(next.rim);
-      uniforms.foilRim.value = weights.foil;
-      uniforms.rimRings.value = weights.rings;
       cased = next.cased;
       selectedArt = next.art;
       from = current;
@@ -635,6 +635,7 @@ function buildMaterialCard(
       uniforms.gold.value = m.gold;
       uniforms.silver.value = m.silver;
       uniforms.sparkle.value = m.sparkle;
+      uniforms.ringLight.value = m.rings;
       uniforms.strength.value = m.strength;
       uniforms.bandWeight.value = m.band;
       uniforms.ripple.value = m.ripple;
