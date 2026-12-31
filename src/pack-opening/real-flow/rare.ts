@@ -93,10 +93,6 @@ export function toss(t: number, half: number, dir: number) {
     bend: dir * Math.min(0.5, (1 - p) * 1.8),
   };
 }
-export function stack(i: number) {
-  const side = i % 2 ? 1 : -1;
-  return { x: side * i * 0.009, y: -i * 0.018, z: -i * 0.012, roll: side * i * 0.008 };
-}
 export function grid(w: number, h: number, count: number) {
   let columns = 1,
     scale = 0;
@@ -122,45 +118,4 @@ export function grid(w: number, h: number, count: number) {
     };
   });
   return { columns, rows, cells, scale };
-}
-export function spin(angle: number, velocity: number, elapsed: number) {
-  const t = time(elapsed),
-    stop = Math.round(angle / Math.PI) * Math.PI;
-  return stop + (angle - stop + velocity * t) * Math.exp(-3 * t);
-}
-export type Phase =
-  | "pack"
-  | "opening"
-  | "pull"
-  | "cards"
-  | "throw"
-  | "last"
-  | "charge"
-  | "shown"
-  | "result"
-  | "focus";
-export type State = { phase: Phase; index: number; left: number };
-export const initial: State = { phase: "pack", index: 0, left: 24 };
-export function advance(
-  state: State,
-  level: Tier,
-  event: "open" | "next" | "done" | "all" | "reset",
-): State {
-  const { phase, left } = state;
-  if (event === "reset") return { ...initial, left };
-  if (event === "all") return { ...state, phase: "result" };
-  if (event === "open" && phase === "pack" && left > 0)
-    return { ...state, phase: "opening", left: left - 1 };
-  if (event === "next" && phase === "cards") return { ...state, phase: "throw" };
-  if (event !== "done") return state;
-  return complete(state, level);
-}
-function complete(state: State, level: Tier): State {
-  const { phase, index } = state;
-  if (phase === "opening") return { ...state, phase: "cards" };
-  if (phase === "throw")
-    return { ...state, index: index + 1, phase: index === 4 ? "last" : "cards" };
-  if (phase === "last" && duration[level]) return { ...state, phase: "charge" };
-  if (phase === "last" || phase === "charge") return { ...state, phase: "shown" };
-  return state;
 }

@@ -1,7 +1,10 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { cardName } from "../../shared/card-face";
 import { crest } from "../real-pack/crest";
-import { slabLabel } from "../samples/slab";
+
+export function slabLabel({ name, rarity }: { name: string; rarity: string }) {
+  return [name, `${rarity.toUpperCase()} ・ 封入済み`] as const;
+}
 
 const ink = "#060d1c",
   ice = "#50d2f2";

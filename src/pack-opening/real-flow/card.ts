@@ -4,7 +4,7 @@ import { frameTier, frameWeights } from "../../card-effects/materials";
 import { ringLightShader, ringPitchMm } from "../../card-effects/ring-light";
 import type { CardRarity } from "../../shared/card";
 import { cardFront } from "../../shared/card-face";
-import { thickness, width } from "./motion";
+import { type Stack, thickness, width } from "./motion";
 
 type Rarity = CardRarity;
 const frames = { n: "鋼", r: "割れた箔", sr: "クロム", ur: "金" } as const;
@@ -64,12 +64,45 @@ function detailUniforms(rarity: Rarity, detail: boolean) {
   };
 }
 
+// カードの角丸と同じ中心で、面の内側に細い帯を重ねる。
+function outline(path: T.Path, inset: number) {
+  const r = (3 / 63) * width - inset,
+    x = width / 2 - (3 / 63) * width,
+    y = height / 2 - (3 / 63) * width;
+  const half = Math.PI / 2;
+  path.absarc(x, y, r, 0, half, false);
+  path.absarc(-x, y, r, half, 2 * half, false);
+  path.absarc(-x, -y, r, 2 * half, 3 * half, false);
+  path.absarc(x, -y, r, 3 * half, 4 * half, false);
+  path.closePath();
+}
+function rim(index: number) {
+  const shape = new T.Shape();
+  outline(shape, 0);
+  const hole = new T.Path();
+  outline(hole, 0.012 * width);
+  shape.holes.push(hole);
+  const geometry = new T.ShapeGeometry(shape);
+  const points = geometry.getAttribute("position");
+  const colors: number[] = [];
+  for (let i = 0; i < points.count; i++) {
+    const hue = index * 0.17 + (points.getX(i) / width + points.getY(i) / width) * 0.28;
+    colors.push(...new T.Color().setHSL(hue, 0.94, 0.68, T.SRGBColorSpace).toArray());
+  }
+  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  return new T.Mesh(
+    geometry,
+    new T.MeshBasicMaterial({ vertexColors: true, transparent: true, toneMapped: false }),
+  );
+}
+
 export function card(
   rarity: Rarity,
-  solid: boolean,
+  stack: Stack,
   detail: boolean,
   seconds: T.IUniform<number>,
   reducedMotion: T.IUniform<boolean>,
+  index: number,
 ) {
   const art = new T.TextureLoader().load(cardFront(rarity));
   art.colorSpace = T.SRGBColorSpace;
@@ -116,17 +149,30 @@ void main(){
 }`,
     toneMapped: false,
   });
-  const mesh = solid
-    ? plate(material, rarity)
-    : new T.Mesh(new T.PlaneGeometry(width, height), material);
+  const mesh =
+    stack === "block"
+      ? plate(material, rarity)
+      : new T.Mesh(new T.PlaneGeometry(width, height), material);
+  const band = stack === "layers" ? rim(index) : undefined;
+  if (band) {
+    band.position.z = 0.001;
+    mesh.add(band);
+  }
   return {
     mesh,
+    setRim(value: number) {
+      if (!band) return;
+      band.material.opacity = T.MathUtils.clamp(value, 0, 1);
+      band.visible = band.material.opacity > 0;
+    },
     brightness,
     update(rotation: T.Euler, gain: number, pixels: number) {
       light.set(rotation.y + mesh.rotation.y, -rotation.x).multiplyScalar(gain);
       pitch.value = ringPitchMm(pixels);
     },
     dispose() {
+      band?.geometry.dispose();
+      band?.material.dispose();
       art.dispose();
       if (Array.isArray(mesh.material)) for (const m of mesh.material) m.dispose();
       else mesh.material.dispose();

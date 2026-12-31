@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { ratio } from "../box-flow/motion";
 import { angles, focusScale, inGrid, inStack, layout, lengthOf, lighting, tiers } from "./list";
 import { type Flow, next, pick, slot, width } from "./motion";
+import { ratio } from "./rare";
 
 for (const count of [5, 11]) {
   test(`${count} 枚を引き出す → 1 枚ずつ送り、最後の演出から一覧へ進む`, () => {
@@ -64,9 +64,9 @@ test("レア度 → 段 0〜3 と溜めの秒数を対応させる", () => {
   ]);
 });
 test("右に送る → 後ろは前の位置に寄る", () => {
-  expect(inStack(0, true, 1, 0)).toEqual(slot(0, true));
-  expect(inStack(0, true, 1, 0.4).x).toBeGreaterThan(width);
-  expect(inStack(2, true, 1, 0.4).z).toBeCloseTo(slot(1, true).z, 3);
+  expect(inStack(0, "block", 1, 0)).toEqual(slot(0, "block"));
+  expect(inStack(0, "block", 1, 0.4).x).toBeGreaterThan(width);
+  expect(inStack(2, "block", 1, 0.4).z).toBeCloseTo(slot(1, "block").z, 3);
 });
 test("動きを減らす → 送る時間と並ぶ時間を縮め、暗さだけを残して揺れとズームを止める", () => {
   for (const reduced of [true, false]) {
