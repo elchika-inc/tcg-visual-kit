@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { Euler, Vector3 } from "three";
+import { Euler, PerspectiveCamera, Vector3 } from "three";
 import { defaultBoard, tableSize, validateBoard, zonesOf } from "./board-def";
 import { inside } from "./board-input";
 import { boardLayout, cardHeight, opponentHand, viewDistance, viewTargetZ } from "./board-layout";
 import { labelPoint } from "./mat";
+import { cameraRig } from "./staging/camera-rig";
 import { slotCorners } from "./staging/card-overlay";
 
 function at<T>(items: T[], index: number): T {
@@ -115,3 +116,32 @@ for (const aspect of [0.2, 390 / 844, 1, 1.6, 3]) {
     }
   });
 }
+
+test("手札6枚のまま奥行きを変えると新しいカメラと同じ画角判定になる", () => {
+  const camera = new PerspectiveCamera(40, 1, 0.1, 150);
+  const target = new Vector3(0, 0, -1.5);
+  camera.position.set(0, 23.7, -1.498);
+  camera.lookAt(target);
+  function ratio(rig: ReturnType<typeof cameraRig>, depth: number) {
+    const result = rig.apply(
+      "震える",
+      0.51,
+      0.5,
+      target,
+      { ...boardLayout(1), depth },
+      "強",
+      [],
+      1,
+      undefined,
+      0.51,
+      6,
+    );
+    rig.restore();
+    return result?.ratio;
+  }
+  const rig = cameraRig(camera, target);
+  ratio(rig, 10);
+  const fresh = ratio(cameraRig(camera, target), 14);
+  expect(fresh).toBeLessThan(1);
+  expect(ratio(rig, 14)).toBe(fresh);
+});
