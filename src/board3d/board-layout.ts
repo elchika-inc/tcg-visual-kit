@@ -8,11 +8,12 @@ import {
   zonesOf,
 } from "./board-def";
 export const cardHeight = 88 / 63;
-export const fieldCount = 5;
+
 export const slotHeight = 1.76;
 
 function side(def: BoardDef, seat: Seat) {
-  const zones = zonesOf(def, seat).map(({ kind, label, x, z, width, height, labelAt }) => ({
+  const zones = zonesOf(def, seat).map(({ id, kind, label, x, z, width, height, labelAt }) => ({
+    id,
     kind,
     label,
     x,
@@ -22,10 +23,7 @@ function side(def: BoardDef, seat: Seat) {
     height: height ?? def.slotHeight,
     labelAt: labelAt ?? (kind === "slot" ? ("toward-center" as const) : ("beside" as const)),
   }));
-  const deck = zones.find((s) => s.kind === "stack");
-  const discard = zones.find((s) => s.kind === "pile");
-  if (!deck || !discard) throw new Error("束がありません");
-  return { field: zones.filter((s) => s.kind === "slot"), deck, discard };
+  return { zones };
 }
 
 export function boardLayout(
@@ -36,6 +34,7 @@ export function boardLayout(
   const def = typeof source === "function" ? source(aspect) : source;
   validateBoard(def, previous);
   return {
+    def,
     ...tableSize(def),
     centerZ: def.centerZ,
     slotWidth: def.slotWidth,
@@ -46,7 +45,7 @@ export function boardLayout(
 }
 export type Layout = ReturnType<typeof boardLayout>;
 
-export function tablePose(zone: Layout["deck"], sideways = false) {
+export function tablePose(zone: Layout["zones"][number], sideways = false) {
   const { space, label, x, z } = zone;
   return { space, label, x, z, y: 0.065, rotation: sideways ? -Math.PI / 2 : 0 };
 }

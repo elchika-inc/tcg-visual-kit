@@ -11,8 +11,12 @@ import {
   viewDistance,
   viewTargetZ,
 } from "./board-layout";
+import { slots as fields, primary } from "./board-state";
 
-const { field, deck, discard, slotWidth } = boardLayout(1.6);
+const { zones, slotWidth } = boardLayout(1.6);
+const field = fields(zones),
+  deck = primary(zones, "stack"),
+  discard = primary(zones, "pile");
 test("場の5枠 → 重ならず等間隔で、寝たカードだけ90度回る", () => {
   expect(field).toHaveLength(5);
   const gaps = field.slice(1).map((s, i) => s.x - (field[i]?.x ?? 0));
@@ -54,19 +58,19 @@ for (const [w, h] of [
 for (const aspect of [1, 1.6]) {
   test(`縦横比が${aspect} → 従来の区画と同じ位置`, () => {
     const layout = boardLayout(aspect);
-    expect(layout.field.map(({ x, z }) => [x, z])).toEqual(
+    expect(fields(layout.zones).map(({ x, z }) => [x, z])).toEqual(
       [-3.24, -1.62, 0, 1.62, 3.24].map((x) => [x, -0.84]),
     );
-    expect(layout.deck).toMatchObject({ x: 3.24, z: 1.26 });
-    expect(layout.discard).toMatchObject({ x: -3.24, z: 1.26 });
+    expect(primary(layout.zones, "stack")).toMatchObject({ x: 3.24, z: 1.26 });
+    expect(primary(layout.zones, "pile")).toMatchObject({ x: -3.24, z: 1.26 });
     expect(layout).toMatchObject({ width: 9, depth: 10, slotWidth: 1.48, slotHeight: 1.76 });
   });
 }
 test("縦長 → 狭いマットに全区画が重ならず収まる", () => {
   const l = boardLayout(390 / 844);
   expect(l.width).toBeLessThan(9);
-  expect(l.field).toHaveLength(5);
-  const slots = [...l.field, l.deck, l.discard];
+  expect(fields(l.zones)).toHaveLength(5);
+  const slots = [...fields(l.zones), primary(l.zones, "stack"), primary(l.zones, "pile")];
   for (const [i, s] of slots.entries()) {
     expect(Math.abs(s.x) + l.slotWidth / 2).toBeLessThan(l.width / 2);
     expect(Math.abs(s.z) + l.slotHeight / 2).toBeLessThan(l.depth / 2);
@@ -92,7 +96,7 @@ for (const aspect of [0.2, 390 / 844, 1, 1.6, 3]) {
 }
 
 test("縦長で隣同士を寝かせる → カードの面が重ならない", () => {
-  const { field } = boardLayout(390 / 844);
+  const field = fields(boardLayout(390 / 844).zones);
   for (const [i, slot] of field.entries()) {
     const next = field[i + 1];
     if (next) expect(next.x - slot.x).toBeGreaterThan(cardHeight);
@@ -103,14 +107,18 @@ for (const aspect of [390 / 844, 1, 1.6]) {
   test(`縦横比が${aspect} → 相手の区画を向かいに写し、枠も寝たカードも重ならない`, () => {
     const l = boardLayout(aspect);
     const other = l.opponent;
-    expect(other.deck.x).toBe(-l.deck.x);
-    expect(other.discard.x).toBe(-l.discard.x);
-    expect(other.field).toHaveLength(5);
-    for (const [i, s] of [...other.field, other.deck, other.discard].entries()) {
+    expect(primary(other.zones, "stack").x).toBe(-primary(l.zones, "stack").x);
+    expect(primary(other.zones, "pile").x).toBe(-primary(l.zones, "pile").x);
+    expect(fields(other.zones)).toHaveLength(5);
+    for (const [i, s] of [
+      ...fields(other.zones),
+      primary(other.zones, "stack"),
+      primary(other.zones, "pile"),
+    ].entries()) {
       expect(Math.abs(s.x) + l.slotWidth / 2).toBeLessThan(l.width / 2);
       expect(Math.abs(s.z - l.centerZ) + l.slotHeight / 2).toBeLessThan(l.depth / 2);
       expect(s.z).toBeCloseTo(2 * l.centerZ - (i < 5 ? -0.84 : 1.26));
-      const next = other.field[i + 1];
+      const next = fields(other.zones)[i + 1];
       if (next) expect(next.x - s.x).toBeGreaterThan(Math.max(l.slotWidth, cardHeight));
     }
   });

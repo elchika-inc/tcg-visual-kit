@@ -1,9 +1,19 @@
 import * as THREE from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import type { Seat } from "./board-def";
 import type { Layout } from "./board-layout";
-import { type BoardState, discardCard, draw, flip, play, turn } from "./board-state";
+import {
+  type BoardState,
+  cardsAt,
+  discardCard,
+  draw,
+  flip,
+  play,
+  slotCards,
+  turn,
+} from "./board-state";
 
-type Target = number | "deck" | "discard" | "close" | "blocked";
+export type Target = number | { seat: Seat; zone: string } | "close" | "blocked";
 type Press = {
   id: Target;
   pointer: number;
@@ -18,14 +28,14 @@ type InputOptions = {
   layout: () => Layout;
   opponent: (id: number) => boolean;
   state: () => BoardState;
-  discardTop: () => THREE.Group | undefined;
+  discardTop: (id: string) => THREE.Group | undefined;
   hitObjects: () => Map<THREE.Object3D, Target>;
   commit: (next: BoardState, sound?: "pop" | "flip" | "whoosh") => void;
   start: () => void;
   inspect: (id: number | undefined) => void;
 };
 
-export function inside(point: THREE.Vector3, zone: Layout["deck"]) {
+export function inside(point: THREE.Vector3, zone: Layout["zones"][number]) {
   return (
     Math.abs(point.x - zone.x) <= zone.width / 2 && Math.abs(point.z - zone.z) <= zone.height / 2
   );
@@ -78,6 +88,7 @@ export function bindInput(
   }
   function hit() {
     const targets = options.hitObjects();
+    if (!targets.size) return;
     // 手札は深度を消して最後に描くので、距離にかかわらず優先する。
     for (const layer of [1, 0]) {
       ray.layers.set(layer);
@@ -88,6 +99,8 @@ export function bindInput(
           (first.object.parent ? targets.get(first.object.parent) : undefined)
         );
     }
+    const point = ray.ray.intersectPlane(plane, new THREE.Vector3());
+    if (point) return hitStack(options.layout().zones, options.state(), point);
   }
   function down(e: PointerEvent) {
     if (press?.orbit) clearTimeout(timer);
@@ -152,10 +165,15 @@ export function bindInput(
   function onTap(id: Target, time: number, previous: typeof tap) {
     const state = options.state();
     if (id === "close") return inspect(undefined);
-    if (id === "discard" || id === "blocked") return;
-    if (id === "deck") return options.commit(draw(state), "whoosh");
-    if (!state.field.some((card) => card?.id === id)) return;
-    if (previous?.id === id && time - previous.time <= 350) options.commit(flip(state, id), "flip");
+    if (id === "blocked") return;
+    const zones = options.layout().zones;
+    if (typeof id === "object") {
+      if (id.seat === "self") options.commit(draw(state, zones, id.zone), "whoosh");
+      return;
+    }
+    if (!slotCards(state, zones).some((card) => card?.id === id)) return;
+    if (previous?.id === id && time - previous.time <= 350)
+      options.commit(flip(state, zones, id), "flip");
     else tap = { id, time };
   }
   function up(e: PointerEvent) {
@@ -176,29 +194,21 @@ export function bindInput(
     if (typeof id !== "number") return;
     drop(state, id, e, dx, dy);
   }
-  function hitsDiscard(point: THREE.Vector3 | null) {
-    if (point && inside(point, options.layout().discard)) return true;
-    // 斜めから見ると、束の上面が卓の区画からはみ出す。
-    const top = options.discardTop();
-    ray.layers.set(0);
-    return top !== undefined && ray.intersectObject(top).length > 0;
-  }
   function drop(state: BoardState, id: number, e: PointerEvent, dx: number, dy: number) {
     aim(e);
     const point = ray.ray.intersectPlane(plane, new THREE.Vector3());
+    const zones = options.layout().zones;
     if (state.hand.includes(id)) {
-      if (point)
-        options.commit(
-          play(
-            state,
-            id,
-            options.layout().field.findIndex((slot) => inside(point, slot)),
-          ),
-          "pop",
-        );
-    } else if (hitsDiscard(point)) options.commit(discardCard(state, id), "pop");
+      const slot =
+        point &&
+        zones.find((z) => z.kind === "slot" && state.zones[z.id] === null && inside(point, z));
+      if (slot) options.commit(play(state, zones, id, slot.id), "pop");
+      return;
+    }
+    const pile = hitPile(zones, point, ray, options.discardTop);
+    if (pile) options.commit(discardCard(state, zones, id, pile.id), "pop");
     else if (Math.abs(dx) >= 32 && Math.abs(dx) > Math.abs(dy))
-      options.commit(turn(state, id, dx > 0));
+      options.commit(turn(state, zones, id, dx > 0));
   }
   function cancel(pointerId: number) {
     if (press?.pointer !== pointerId) return;
@@ -287,4 +297,37 @@ export function bindInput(
       abort.abort();
     },
   };
+}
+
+// 斜めから見ると、束の上面が卓の区画からはみ出す。
+export function hitPile(
+  zones: Layout["zones"],
+  point: THREE.Vector3 | null,
+  ray: THREE.Raycaster,
+  topFor: InputOptions["discardTop"],
+) {
+  ray.layers.set(0);
+  const piles = zones.filter((z) => z.kind === "pile");
+  let nearest: Layout["zones"][number] | undefined;
+  let distance = Infinity;
+  for (const zone of piles) {
+    const top = topFor(zone.id);
+    const hit = top && ray.intersectObject(top)[0];
+    if (hit && hit.distance < distance) {
+      distance = hit.distance;
+      nearest = zone;
+    }
+  }
+  return nearest ?? (point ? piles.find((zone) => inside(point, zone)) : undefined);
+}
+
+export function hitStack(
+  zones: Layout["zones"],
+  state: BoardState,
+  point: THREE.Vector3,
+): Target | undefined {
+  const zone = zones.find(
+    (z) => z.kind === "stack" && cardsAt(state, z.id).length > 0 && inside(point, z),
+  );
+  if (zone) return { seat: "self", zone: zone.id };
 }

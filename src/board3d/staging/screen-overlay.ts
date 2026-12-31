@@ -1,5 +1,6 @@
 import { cardName } from "../../shared/card-face";
-import type { BoardState } from "../board-state";
+import type { Layout } from "../board-layout";
+import { type BoardState, slotCards } from "../board-state";
 import type { Action } from "./events";
 import type { Size } from "./overlay";
 import { streaksAt } from "./streaks";
@@ -25,8 +26,12 @@ export function visibleCardFor<T>(
   self: BoardState,
   opponent: BoardState,
   image: T | undefined,
+  layout: Layout,
 ) {
-  const faceUp = (side: BoardState) => side.field.some((c) => c?.id === id && !c.back);
+  const faceUp = (side: BoardState) =>
+    slotCards(side, side === self ? layout.zones : layout.opponent.zones).some(
+      (c) => c?.id === id && !c.back,
+    );
   if (!self.hand.includes(id) && !faceUp(self) && !faceUp(opponent)) return null;
   if (image) return { image, title: cardName };
 }

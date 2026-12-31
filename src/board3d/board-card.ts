@@ -80,10 +80,10 @@ export function createBoardCard(
   };
 }
 
-export function createDeck(back: THREE.MeshPhysicalMaterial, count: number) {
-  const depth = count * 0.012;
+export function createDeck(back: THREE.MeshPhysicalMaterial, count = 1) {
+  const thickness = 0.012;
   const side = new THREE.MeshStandardMaterial({ color: 0xfaf4ff });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, cardHeight, depth), [
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, cardHeight, thickness), [
     side,
     side,
     side,
@@ -91,10 +91,19 @@ export function createDeck(back: THREE.MeshPhysicalMaterial, count: number) {
     back,
     side,
   ]);
+  mesh.scale.z = count;
   mesh.castShadow = true;
   return {
     mesh,
-    depth,
+
+    place(base: THREE.Vector3Like, amount: number, top: THREE.Vector3) {
+      const height = amount * thickness;
+      mesh.scale.z = amount;
+      mesh.visible = amount > 0;
+      mesh.position.set(base.x, base.y + height / 2, base.z);
+      top.set(base.x, base.y + height, base.z);
+      return mesh.visible;
+    },
     dispose() {
       mesh.geometry.dispose();
       side.dispose();

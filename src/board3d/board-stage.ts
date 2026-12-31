@@ -4,8 +4,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { CardRarity } from "../shared/card";
 import { type FoilLight, pointerToLight, STATIC_LIGHT } from "../shared/light";
 import { createBack, createBoardCard, createDeck } from "./board-card";
-import { type BoardSource, defaultBoard } from "./board-def";
-import { bindInput } from "./board-input";
+import { type BoardSource, defaultBoard, type Seat } from "./board-def";
+import { bindInput, type Target } from "./board-input";
 import {
   boardLayout,
   cardHeight,
@@ -18,7 +18,15 @@ import {
   viewDistance,
   viewTargetZ,
 } from "./board-layout";
-import { advanceOpponent, type BoardState, initialBoard, initialOpponent } from "./board-state";
+import {
+  advanceOpponent,
+  type BoardSetup,
+  type BoardState,
+  cardsAt,
+  primary,
+  sampleSetup,
+  slotCards,
+} from "./board-state";
 import { createMat } from "./mat";
 import { isPose, poseEnd } from "./staging/camera-pose";
 import {
@@ -129,6 +137,7 @@ export function getLiveStageCount() {
 
 export interface BoardOptions {
   board?: BoardSource;
+  setup?: BoardSetup;
   gallery?: Gallery;
   cards: boolean;
   shadows: boolean;
@@ -140,8 +149,8 @@ interface Feedback {
   reduced: () => boolean;
   sound: (name: "whoosh" | "pop" | "flip") => void;
   unlock: () => void;
-  state: (state: BoardState, opponent: BoardState, count?: number) => void;
-  badge: (other: boolean, x: number, y: number, bounds?: THREE.Box3) => void;
+  state: (state: BoardState, opponent: BoardState, layout: Layout, count?: number) => void;
+  badge: (seat: Seat, id: string, x: number, y: number, bounds?: THREE.Box3) => void;
   settled: (value: boolean) => void;
   inspect: (id: number | undefined) => void;
   ready: () => void;
@@ -165,20 +174,45 @@ function createTable(
   let mat = createMat(zones);
   scene.add(mat.mesh);
   const back = createBack();
-  let state = initialBoard();
-  let opponent = initialOpponent();
-  let step: Parameters<typeof advanceOpponent>[1] = "draw";
-  function makePile(count: number) {
-    const pile = createDeck(back, count);
-    pile.mesh.rotation.x = -Math.PI / 2;
-    if (options.cards) scene.add(pile.mesh);
-    return { ...pile, count, top: new THREE.Vector3() };
+  const setup = options.setup ?? sampleSetup;
+  let state = setup(zones.def, "self");
+  let opponent = setup(zones.def, "opponent");
+  let step: Parameters<typeof advanceOpponent>[2] = "draw";
+  function stacksFor(seat: Seat, list: Layout["zones"]) {
+    return list
+      .filter((z) => z.kind === "stack")
+      .map(({ id }) => {
+        const part = createDeck(back);
+        part.mesh.rotation.x = -Math.PI / 2;
+        if (options.cards) scene.add(part.mesh);
+        return { ...part, id, seat, top: new THREE.Vector3() };
+      });
   }
-  const pile = makePile(state.deck.length);
-  const otherPile = makePile(opponent.deck.length);
+  const own = stacksFor("self", zones.zones);
+  const otherStacks = stacksFor("opponent", zones.opponent.zones);
+  const stacks = [...own, ...otherStacks];
+  function first(list: typeof stacks) {
+    const stack = list[0];
+    if (!stack) throw new Error("山札がありません");
+    return stack;
+  }
+  const pile = first(own),
+    otherPile = first(otherStacks);
+  function mainCards(side: BoardState) {
+    return cardsAt(side, pile.id);
+  }
+  // 同じフレームのカードごとに枠の列を作り直さない。
+  const fields = new WeakMap<BoardState, ReturnType<typeof slotCards>>();
+  function fieldOf(side: BoardState) {
+    const cached = fields.get(side);
+    if (cached) return cached;
+    const cards = slotCards(side, side === opponent ? zones.opponent.zones : zones.zones);
+    fields.set(side, cards);
+    return cards;
+  }
   const rarities = ["n", "r", "ur", "sr", "r", "n", "sr", "ur", "r"] as const;
   const cards = new Map<number, ReturnType<typeof createBoardCard>>();
-  const targets = new Map<THREE.Object3D, number | "deck" | "discard" | "blocked">();
+  const targets = new Map<THREE.Object3D, Target>();
   type Pose = ReturnType<typeof tablePose> | ReturnType<typeof handPoses>[number];
   const poses = new Map<number, Pose>();
 
@@ -188,39 +222,49 @@ function createTable(
     if (!options.cards) return;
     targets.clear();
     poses.clear();
-    place(state, zones, pile, handPoses(state.hand.length, camera.aspect, camera.fov));
-    place(opponent, zones.opponent, otherPile, opponentHand(opponent.hand.length, zones));
+    place(state, zones.zones, own, handPoses(state.hand.length, camera.aspect, camera.fov));
+    place(opponent, zones.opponent.zones, otherStacks, opponentHand(opponent.hand.length, zones));
     for (const [id, pose] of poses) ensureCard(id, pose);
   }
-  function place(
-    side: BoardState,
-    { field, deck, discard }: Layout["opponent"],
-    stack: typeof pile,
-    hand: Pose[],
-  ) {
-    const base = tablePose(deck);
-    stack.mesh.scale.z = side.deck.length / stack.count;
-    stack.mesh.visible = side.deck.length > 0;
-    const depth = stack.depth * stack.mesh.scale.z;
-    stack.mesh.position.set(base.x, base.y + depth / 2, base.z);
-    stack.top.set(base.x, base.y + depth, base.z);
-    if (stack.mesh.visible) targets.set(stack.mesh, side === state ? "deck" : "blocked");
-    side.field.forEach((slot, i) => {
-      const zone = field[i];
-      if (slot && zone) poses.set(slot.id, tablePose(zone, slot.sideways));
-    });
-    side.discard.forEach((id, i) => {
-      const pose = tablePose(discard);
-      pose.y += i * 0.032;
-      poses.set(id, pose);
-    });
+  function place(side: BoardState, list: Layout["zones"], sideStacks: typeof stacks, hand: Pose[]) {
+    placeStacks(side, list, sideStacks);
+    for (const zone of list) {
+      const slot = side.zones[zone.id];
+      if (zone.kind === "slot" && slot && !Array.isArray(slot))
+        poses.set(slot.id, tablePose(zone, slot.sideways));
+    }
+    for (const zone of list) {
+      if (zone.kind !== "pile") continue;
+      cardsAt(side, zone.id).forEach((id, i) => {
+        const pose = tablePose(zone);
+        pose.y += i * 0.032;
+        poses.set(id, pose);
+      });
+    }
     side.hand.forEach((id, i) => {
       const pose = hand[i];
       if (pose) poses.set(id, pose);
     });
   }
+  function placeStacks(side: BoardState, list: Layout["zones"], sideStacks: typeof stacks) {
+    for (const stack of sideStacks) {
+      const zone = list.find((z) => z.id === stack.id);
+      if (!zone) continue;
+      if (stack.place(tablePose(zone), cardsAt(side, zone.id).length, stack.top))
+        targets.set(
+          stack.mesh,
+          stack.seat === "self" ? { seat: stack.seat, zone: stack.id } : "blocked",
+        );
+    }
+  }
+  function selfBack(id: number) {
+    return fieldOf(state).some((c) => c?.id === id && c.back);
+  }
   function opponentBack(id: number) {
-    return opponent.hand.includes(id) || opponent.field.some((c) => c?.id === id && c.back);
+    return opponent.hand.includes(id) || fieldOf(opponent).some((c) => c?.id === id && c.back);
+  }
+  function startsFaceDown(id: number) {
+    return opponentBack(id) || selfBack(id);
   }
   function ensureCard(id: number, pose: Pose) {
     let card = cards.get(id);
@@ -233,27 +277,31 @@ function createTable(
       parent.add(card.group);
       card.group.position.set(pose.x, pose.y, pose.z);
       card.group.rotation.set(parent === camera ? 0 : -Math.PI / 2, 0, pose.rotation);
-      if (opponentBack(id)) card.group.rotateY(Math.PI);
+      if (startsFaceDown(id)) card.group.rotateY(Math.PI);
     }
     if (!card.group.parent && !temporary.has(id)) scene.add(card.group);
     targets.set(card.group, cardTarget(id));
   }
-  function cardTarget(id: number) {
-    if (opponentBack(id) || opponent.discard.includes(id)) return "blocked";
-    return state.discard.includes(id) ? "discard" : id;
+  function cardTarget(id: number): Target {
+    if (
+      opponentBack(id) ||
+      zones.opponent.zones.some((z) => z.kind === "pile" && cardsAt(opponent, z.id).includes(id))
+    )
+      return "blocked";
+    const target = zones.zones.find((z) => z.kind === "pile" && cardsAt(state, z.id).includes(id));
+    return target ? { seat: "self", zone: target.id } : id;
   }
-
   const input = bindInput(canvas, camera, controls, {
     cancelable: !!options.gallery,
     layout: () => zones,
     state: () => state,
-    opponent: (id) => opponent.field.some((c) => c?.id === id && !c.back),
+    opponent: (id) => fieldOf(opponent).some((c) => c?.id === id && !c.back),
     inspect(id) {
       feedback.settled(false);
       feedback.inspect(id);
     },
     hitObjects: () => targets,
-    discardTop: () => cards.get(state.discard.at(-1) ?? -1)?.group,
+    discardTop: (zone) => cards.get(cardsAt(state, zone).at(-1) ?? -1)?.group,
     start() {
       cancel();
       feedback.unlock();
@@ -265,11 +313,12 @@ function createTable(
   const strikes = gallery ? createStrikeLayer(canvas) : undefined;
   const scenes = gallery ? createTableScenes(canvas, stats) : undefined;
   const tablePanels = gallery ? createTablePanels(canvas, stats) : undefined;
-  const cardLayer = gallery ? createCardLayer(canvas, stats) : undefined;
+  const cardLayer = gallery ? createCardLayer(canvas, zones, stats) : undefined;
   let effectLabels = "";
   let overlayLabels = "";
   function project(id: number, frame: Size, origin?: THREE.Vector3) {
-    if (!state.field.some((c) => c?.id === id) && !opponent.field.some((c) => c?.id === id)) return;
+    if (!fieldOf(state).some((c) => c?.id === id) && !fieldOf(opponent).some((c) => c?.id === id))
+      return;
     const point = (
       origin?.clone() ?? cards.get(id)?.group.getWorldPosition(new THREE.Vector3())
     )?.project(camera);
@@ -281,16 +330,16 @@ function createTable(
     if (canCut(run.action, run.landing, mode)) overlays?.screen.cut(run.id, mode, age, visibleCard);
   }
   function visibleCard(id: number) {
-    return visibleCardFor(id, state, opponent, cards.get(id)?.artwork);
+    return visibleCardFor(id, state, opponent, cards.get(id)?.artwork, zones);
   }
   function artwork(id: number) {
-    if (!state.field.some((c) => c?.id === id)) return null;
+    if (!fieldOf(state).some((c) => c?.id === id)) return null;
     return cards.get(id)?.artwork;
   }
   // 静止画は毎コマ線を作り直す。カメラ演出を加える前に開始位置を投影する。
   let previewDistance: number | undefined;
   function lineSource(run: Run) {
-    return run.action === "attack" ? run.id : state.field.find((c) => c)?.id;
+    return run.action === "attack" ? run.id : fieldOf(state).find((c) => c)?.id;
   }
   function measurePreviewDistance(run: Run) {
     if (!gallery?.freeze || gallery.lines?.[run.action] !== "ゴム") return;
@@ -337,12 +386,12 @@ function createTable(
   }
   function strikeContext(run: Run, id: number, mode: EffectMode) {
     const source = lineSource(run);
-    const side = opponent.field.some((c) => c?.id === id) ? zones.opponent : zones;
+    const side = fieldOf(opponent).some((c) => c?.id === id) ? zones.opponent : zones;
     return {
       action: run.action,
       origin: source === run.id ? run.from.position : poses.get(source ?? -1),
       approach: Math.min(lead, run.motion.duration * run.motion.landing),
-      discard: side.discard,
+      discard: primary(side.zones, "pile"),
       card: mode === "縁を走る光" ? cards.get(id)?.group : undefined,
       map: mode === "破片" || mode === "はがれる" ? effectTexture(id) : undefined,
     };
@@ -411,7 +460,7 @@ function createTable(
     temporary.delete(id);
   }
   function clearTemporary() {
-    if (batch.length) pile.mesh.visible = state.deck.length > 0;
+    if (batch.length) pile.mesh.visible = mainCards(state).length > 0;
     batch.length = 0;
     for (const id of temporary.keys()) release(id);
   }
@@ -437,7 +486,7 @@ function createTable(
   }
   function begin(before: BoardState, after: BoardState, other: boolean, landing: boolean) {
     if (!gallery) return;
-    const event = eventFor(before, after, other);
+    const event = eventFor(before, after, zones.def, other);
     if (!event) return;
     const { id, action } = event;
     gallery.accepted?.(action, other);
@@ -471,11 +520,11 @@ function createTable(
   }
   function gestureCard(action: Action, target?: number) {
     if (action === "attack" && target === undefined) return;
-    return action === "target" ? target : state.field.find((c) => c)?.id;
+    return action === "target" ? target : fieldOf(state).find((c) => c)?.id;
   }
   function gesture(action: Action): Run | undefined {
     if (!gallery || feedback.reduced()) return;
-    const target = opponent.field.find((c) => c)?.id;
+    const target = fieldOf(opponent).find((c) => c)?.id;
     const id = gestureCard(action, target);
     const motion = findMotion(action, gallery.choices[action]);
     if (id === undefined || !motion) return;
@@ -518,10 +567,10 @@ function createTable(
     return action === "deal" ? dealBatch(motion) : shuffleBatch(motion);
   }
   function dealBatch(motion: Motion) {
-    if (state.deck.length < 5) return;
+    if (mainCards(state).length < 5) return;
     for (const [index, pose] of handPoses(5, camera.aspect, camera.fov).entries()) {
       const id = -1 - index;
-      const rarity = rarities[(state.deck.at(id) ?? 0) % rarities.length] ?? "n";
+      const rarity = rarities[(mainCards(state).at(id) ?? 0) % rarities.length] ?? "n";
       const card = createBoardCard(back, rarity, options.imageUrl(rarity));
       card.face.illuminate(light);
       temporary.set(id, card.group);
@@ -557,7 +606,7 @@ function createTable(
   }
   function shuffleBatch(motion: Motion) {
     const action = motion.action;
-    const total = state.deck.length;
+    const total = mainCards(state).length;
     if (total < 2) return;
     const split = motion.name === "切り分け";
     const count = split ? 2 : Math.min(5, total);
@@ -628,7 +677,7 @@ function createTable(
     feedback.unlock();
     if (isBatch(action)) return startBatch(action);
     if (isGesture(action)) return playGesture(action);
-    commit(sample(state, action), sampleSound(action), false);
+    commit(sample(state, action, zones.def), sampleSound(action), false);
   }
   function playGesture(action: Action) {
     const run = gesture(action);
@@ -654,9 +703,12 @@ function createTable(
     const before = state;
     state = next;
     layout();
-    if (next.deck.length < before.deck.length) startDraw(state, pile);
-    feedback.state(state, opponent);
-    const run = begin(before, state, false, landing && next.deck.length === before.deck.length);
+    const source = own.find(
+      (stack) => cardsAt(next, stack.id).length < cardsAt(before, stack.id).length,
+    );
+    if (source) startDraw(state, source);
+    feedback.state(state, opponent, zones);
+    const run = begin(before, state, false, landing && !source);
     if (run) player.start(run);
     else if (sound) feedback.sound(sound);
     feedback.settled(false);
@@ -685,7 +737,7 @@ function createTable(
   let refreshPreview = false;
   function prepare(action: Action) {
     const before = preview?.before ?? state;
-    const after = preview?.after ?? sample(before, action);
+    const after = preview?.after ?? sample(before, action, zones.def);
     if (preview) {
       clearTemporary();
       // リサイズ後の手札の姿勢を復元してから、保存済みの後状態を配置する。
@@ -715,6 +767,7 @@ function createTable(
       !findMotion(action, gallery.choices[action])
     )
       return;
+    if (!preview && action === "draw" && mainCards(state).length === 0) return;
     if (!preview || refreshPreview) preview = prepare(action);
     return preview;
   }
@@ -755,9 +808,9 @@ function createTable(
       layout();
     }
     // 状態の記録は一度だけ進めた値のまま、枚数札だけ表示中の束に合わせる。
-    if (snapshot.count !== state.deck.length) {
-      feedback.state(after, opponent, state.deck.length);
-      snapshot.count = state.deck.length;
+    if (snapshot.count !== mainCards(state).length) {
+      feedback.state(after, opponent, zones, mainCards(state).length);
+      snapshot.count = mainCards(state).length;
     }
     for (const [id, pose] of poses) if (id !== run.id) animateCard(id, pose, 1, true);
     if (batch.length) return showBatch(t);
@@ -931,7 +984,7 @@ function createTable(
       const center = nextCenter(id, delta);
       if (center) centers.push(center);
     }
-    for (const stack of [pile, otherPile]) if (stack.mesh.visible) centers.push(stack.top);
+    for (const stack of stacks) if (stack.mesh.visible) centers.push(stack.top);
     return centers;
   }
   function cardCenters(
@@ -948,7 +1001,7 @@ function createTable(
     if (run.action !== "attack") return centers;
 
     // 「対象に取る」と重なると、攻撃開始時の注視点から対象だけが動く。
-    const id = opponent.field.find((c) => c)?.id;
+    const id = fieldOf(opponent).find((c) => c)?.id;
     if (id === undefined) return centers;
     const center = nextCenter(id, delta);
     if (center) centers.push(center);
@@ -977,7 +1030,7 @@ function createTable(
   }
   // 空・裏向きだけ裏絵にする。表の読み込み中はボタンを有効にしない。
   function leadingImage(side: BoardState): HTMLCanvasElement | HTMLImageElement | undefined {
-    const id = side.field.find((card) => card)?.id;
+    const id = fieldOf(side).find((card) => card)?.id;
     const card = id === undefined ? null : visibleCard(id);
     return card === null ? back.map?.image : card?.image;
   }
@@ -1024,9 +1077,9 @@ function createTable(
   }
   function moveOpponent() {
     if (!options.cards || input.inspected !== undefined) return;
-    const next = advanceOpponent(opponent, step);
+    const next = advanceOpponent(opponent, zones.opponent.zones, step);
     if (next.state === opponent) return;
-    const drawn = next.state.deck.length < opponent.deck.length;
+    const drawn = cardsAt(next.state, otherPile.id).length < cardsAt(opponent, otherPile.id).length;
     feedback.unlock();
     feedback.settled(false);
     const before = opponent;
@@ -1034,12 +1087,12 @@ function createTable(
     step = next.step;
     layout();
     if (drawn) startDraw(opponent, otherPile);
-    feedback.state(state, opponent);
+    feedback.state(state, opponent, zones);
     const run = begin(before, opponent, true, false);
     if (run) player.start(run);
     else if (next.sound) feedback.sound(next.sound);
   }
-  if (options.cards) feedback.state(state, opponent);
+  if (options.cards) feedback.state(state, opponent, zones);
   const position = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
   const angles = new THREE.Euler();
@@ -1054,8 +1107,7 @@ function createTable(
     position.set(0, 0, -inspectDistance(camera.aspect, camera.fov));
     const { x, y } = input.pointer.clampScalar(-1, 1);
     rotation.setFromEuler(angles.set(-y * inspectTilt, x * inspectTilt, 0));
-    if (state.field.some((slot) => slot?.id === id && slot.back))
-      rotation.multiply(twist.setFromAxisAngle(axis, Math.PI));
+    if (selfBack(id)) rotation.multiply(twist.setFromAxisAngle(axis, Math.PI));
     return approach(group, amount, false);
   }
   function interrupt(id: number, group: THREE.Group, reduced: boolean) {
@@ -1120,7 +1172,8 @@ function createTable(
     card.setLayer(hand && !drag ? 1 : 0);
     if ((drag || !hand) && group.parent === camera) scene.attach(group);
     const slot =
-      state.field.find((item) => item?.id === id) ?? opponent.field.find((item) => item?.id === id);
+      fieldOf(state).find((item) => item?.id === id) ??
+      fieldOf(opponent).find((item) => item?.id === id);
     position.set(pose.x, pose.y, pose.z);
     rotation.setFromEuler(angles.set(hand ? 0 : -Math.PI / 2, 0, pose.rotation));
     if (slot?.back || opponent.hand.includes(id))
@@ -1328,10 +1381,11 @@ function createTable(
   function badges() {
     if (options.cards) {
       const bounds = inspectBounds();
-      for (const stack of [pile, otherPile]) {
+      for (const stack of stacks) {
         const ndc = position.copy(stack.top).project(camera);
         feedback.badge(
-          stack === otherPile,
+          stack.seat,
+          stack.id,
           ((1 + ndc.x) * canvas.clientWidth) / 2,
           ((1 - ndc.y) * canvas.clientHeight) / 2,
           bounds,
@@ -1431,8 +1485,7 @@ function createTable(
       }
       input.dispose();
       for (const card of cards.values()) card.dispose();
-      pile.dispose();
-      otherPile.dispose();
+      for (const stack of stacks) stack.dispose();
       back.map?.dispose();
       back.dispose();
       mat.dispose();

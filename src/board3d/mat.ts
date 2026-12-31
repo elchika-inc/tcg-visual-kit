@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import type { Layout } from "./board-layout";
 
-export function labelPoint({ x, z, width, height, labelAt }: Layout["deck"], centerZ: number) {
+export function labelPoint(
+  { x, z, width, height, labelAt }: Layout["zones"][number],
+  centerZ: number,
+) {
   if (labelAt === "toward-center")
     return { x, z: z + (z < centerZ ? height / 2 + 0.36 : -height / 2 - 0.13) };
   return {
@@ -10,7 +13,7 @@ export function labelPoint({ x, z, width, height, labelAt }: Layout["deck"], cen
   };
 }
 
-export function createMat({ width, depth, centerZ, opponent, deck, discard, field }: Layout) {
+export function createMat({ width, depth, centerZ, opponent, zones }: Layout) {
   const canvas = document.createElement("canvas");
   canvas.width = width * 256;
   canvas.height = depth * 256;
@@ -48,14 +51,7 @@ export function createMat({ width, depth, centerZ, opponent, deck, discard, fiel
   ctx.fill();
   ctx.font = "bold 80px sans-serif";
   ctx.textAlign = "center";
-  for (const zone of [
-    ...field,
-    deck,
-    discard,
-    ...opponent.field,
-    opponent.deck,
-    opponent.discard,
-  ]) {
+  for (const zone of [...zones, ...opponent.zones]) {
     const { label, x, z, width: slotWidth, height: slotHeight } = zone;
     ctx.fillStyle = "#bcaaff27";
     ctx.beginPath();

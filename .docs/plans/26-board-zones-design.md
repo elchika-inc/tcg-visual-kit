@@ -2,7 +2,7 @@
 
 - Issue: #26
 - 起案日: 2026-12-31
-- ステータス: 承認待ち
+- ステータス: 承認済み（2026-12-31）
 - 実装計画: [26-board-zones-plan.md](26-board-zones-plan.md)
 
 ## 1. 目的
@@ -105,7 +105,7 @@ interface BoardState {
 type BoardSetup = (def: BoardDef, seat: Seat) => BoardState;
 ```
 
-- 操作は、いまと同じく、カードの番号を受け取る。場を選ぶ引数だけを足す: `draw(state, stackId?)`、`play(state, cardId, slotId)`、`playBack(state, cardId, slotId)`、`discardCard(state, cardId, pileId?)`、`restock(state, cardId, stackId?)`、`recall(state, cardId)`、`turn`・`flip`（`cardId`）。場の `id` を省くと、主の束（K6）を使う。操作は、定義を引いて、`id` の種類が合わない時は、状態を変えない。
+- 操作は、第 2 引数に席の場の列 `zones: readonly ZoneDef[]`（`zonesOf(def, seat)` の戻り値）を受け取る。カードは、いまと同じく番号で指定する。`draw(state, zones, stackId?)`、`play(state, zones, cardId, slotId)`、`playBack(state, zones, cardId, slotId)`、`discardCard(state, zones, cardId, pileId?)`、`restock(state, zones, cardId, stackId?)`、`recall(state, zones, cardId)`、`turn(state, zones, cardId, sideways: boolean)`、`flip(state, zones, cardId)`、`advanceOpponent(state, zones, step)`。場の種類と、場の `id` を省いた時に使う主の束（K6）は、渡された場の列だけから決める。場の `id` が列か状態に無い時、種類が合わない時は、元の状態を同じ参照で返す。
 - 最初の並びは、`BoardSetup` が作る。既定の `sampleSetup` は、いまの並びを、定義の順で当てはめる:
   - 手札は 5 枚。主の `pile` に、いまと同じ枚数。
   - `slot` は、定義の順で 1・3・4 番目（自分）、1・3・4 番目（相手）に、いまと同じ表裏と向きで置く。その番目の `slot` が無い時は、そのカードを主の `stack` へ入れる。

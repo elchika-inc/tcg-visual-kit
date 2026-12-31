@@ -1,33 +1,44 @@
 import { expect, test } from "bun:test";
 import { PerspectiveCamera, Quaternion, Vector3 } from "three";
-import { cardHeight } from "../board-layout";
+import { cardHeight, boardLayout as testLayout } from "../board-layout";
 import {
+  cardsAt,
   discardCard,
   draw,
   flip,
-  initialBoard,
   playBack,
+  primary,
   recall,
   restock,
+  sampleSetup,
+  slotCards,
+  slots,
   turn,
 } from "../board-state";
 import { eventFor, sample } from "./events";
 import { actions, motions, original, originalMotions, samplePose, towardFront } from "./motion";
 import { createPlayer, progressAt } from "./player";
 
+const layout = testLayout(1),
+  def = layout.def,
+  zones = layout.zones;
+const initialBoard = () => sampleSetup(def, "self");
+
+const vacant = Object.fromEntries(slots(zones).map((z) => [z.id, null]));
+
 test("手札に戻す → 場から末尾へ移し、両側の番号を返す。場にない番号なら不変", () => {
   const s = initialBoard();
-  const after = sample(s, "recall");
+  const after = sample(s, "recall", def);
   expect(after.hand).toEqual([...s.hand, 0]);
-  expect(after.field[0]).toBeNull();
+  expect(slotCards(after, zones)[0]).toBeNull();
   expect(s).toEqual(initialBoard());
-  expect(recall(s, 4)).toBe(s);
+  expect(recall(s, zones, 4)).toBe(s);
   for (const other of [true, false])
-    expect(eventFor(s, after, other)).toEqual({ action: "recall", id: 0, other });
+    expect(eventFor(s, after, def, other)).toEqual({ action: "recall", id: 0, other });
 });
 test("効果を使う → 状態は変えず同じ姿勢に戻る", () => {
   const s = initialBoard();
-  expect(sample(s, "effect")).toBe(s);
+  expect(sample(s, "effect", def)).toBe(s);
   for (const m of motions.effect) {
     expect(samplePose(m, from, from, 0)).toEqual(from);
     expect(
@@ -38,7 +49,7 @@ test("効果を使う → 状態は変えず同じ姿勢に戻る", () => {
 });
 test("対象に取る → 状態を保ち相手のカードが元の位置に戻る", () => {
   const s = initialBoard();
-  expect(sample(s, "target")).toBe(s);
+  expect(sample(s, "target", def)).toBe(s);
   for (const m of motions.target) {
     expect(samplePose(m, from, from, 0.125, true)).not.toEqual(from);
     expect(samplePose(m, from, from, 1, true)).toEqual(from);
@@ -46,7 +57,7 @@ test("対象に取る → 状態を保ち相手のカードが元の位置に戻
 });
 test("攻める → 相手の手前まで進み状態と姿勢が戻る", () => {
   const s = initialBoard();
-  expect(sample(s, "attack")).toBe(s);
+  expect(sample(s, "attack", def)).toBe(s);
   for (const m of motions.attack) {
     for (const side of [-1, 1]) {
       const origin = { ...from, position: new Vector3(0, 0.1, side) };
@@ -60,13 +71,16 @@ test("攻める → 相手の手前まで進み状態と姿勢が戻る", () => 
 });
 test("山札に戻す → 場から一番上に移し、両側の番号を返す。場にない番号なら不変", () => {
   const s = initialBoard();
-  const after = sample(s, "restock");
-  expect(after.deck).toEqual([...s.deck, 0]);
-  expect(after.field[0]).toBeNull();
+  const after = sample(s, "restock", def);
+  expect(cardsAt(after, primary(zones, "stack").id)).toEqual([
+    ...cardsAt(s, primary(zones, "stack").id),
+    0,
+  ]);
+  expect(slotCards(after, zones)[0]).toBeNull();
   expect(s).toEqual(initialBoard());
-  expect(restock(s, 4)).toBe(s);
+  expect(restock(s, zones, 4)).toBe(s);
   for (const other of [true, false])
-    expect(eventFor(s, after, other)).toEqual({ action: "restock", id: 0, other });
+    expect(eventFor(s, after, def, other)).toEqual({ action: "restock", id: 0, other });
 });
 test("切り分けの2枚目 → 0.1秒待ち、横に出ずに上がる", () => {
   const player = createPlayer(() => {});
@@ -89,7 +103,7 @@ test("切り分けの2枚目 → 0.1秒待ち、横に出ずに上がる", () =>
 });
 test("配る → 状態を変えず5枚目も2秒以内に手札へ着く", () => {
   const s = initialBoard();
-  expect(sample(s, "deal")).toBe(s);
+  expect(sample(s, "deal", def)).toBe(s);
   for (const motion of motions.deal) {
     const delay = (motion.delay ?? 0) * 4;
     expect(progressAt(motion.duration + delay - delay, motion.duration)).toBe(1);
@@ -176,38 +190,46 @@ test("ドラッグから着地 → 離した姿勢から型別に下り、叩き
 });
 test("伏せる → 番号と側を返し、元の手札を保つ。埋まった枠や手札外なら変わらない", () => {
   const s = initialBoard();
-  const after = sample(s, "back");
+  const after = sample(s, "back", def);
   expect(after.hand).toEqual([5, 6, 7, 8]);
-  expect(after.field[1]).toEqual({ id: 4, back: true, sideways: false });
+  expect(slotCards(after, zones)[1]).toEqual({ id: 4, back: true, sideways: false });
   expect(s).toEqual(initialBoard());
-  expect(playBack(s, 4, 0)).toBe(s);
-  expect(playBack(s, 40, 1)).toBe(s);
+  expect(playBack(s, zones, 4, "field0")).toBe(s);
+  expect(playBack(s, zones, 40, "field1")).toBe(s);
   for (const other of [true, false])
-    expect(eventFor(s, after, other)).toEqual({ action: "back", id: 4, other });
+    expect(eventFor(s, after, def, other)).toEqual({ action: "back", id: 4, other });
 });
 test("出す → 番号と側を返す", () => {
   const s = initialBoard();
   for (const other of [true, false])
-    expect(eventFor(s, sample(s, "play"), other)).toEqual({ action: "play", id: 4, other });
+    expect(eventFor(s, sample(s, "play", def), def, other)).toEqual({
+      action: "play",
+      id: 4,
+      other,
+    });
 });
 test("引く → 番号と側を返す", () => {
   const state = initialBoard();
   for (const other of [true, false])
-    expect(eventFor(state, draw(state), other)).toEqual({ id: 40, action: "draw", other });
+    expect(eventFor(state, draw(state, zones), def, other)).toEqual({
+      id: 40,
+      action: "draw",
+      other,
+    });
 });
 test("同じ状態・場が空 → 動作なし", () => {
   const s = initialBoard();
-  expect(eventFor(s, s)).toBeUndefined();
-  const empty = { ...s, field: s.field.map(() => null) };
+  expect(eventFor(s, s, def)).toBeUndefined();
+  const empty = { ...s, zones: { ...s.zones, ...vacant } };
   for (const action of ["turn", "wake", "flip", "discard"] as const)
-    expect(sample(empty, action)).toBe(empty);
+    expect(sample(empty, action, def)).toBe(empty);
 });
 test("場から捨てる → 番号と側が一致し、ドラッグ着地でも有限", () => {
   const s = initialBoard(),
-    after = sample(s, "discard");
-  expect(after).toEqual(discardCard(s, 0));
+    after = sample(s, "discard", def);
+  expect(after).toEqual(discardCard(s, zones, 0));
   for (const other of [true, false])
-    expect(eventFor(s, after, other)).toEqual({ id: 0, action: "discard", other });
+    expect(eventFor(s, after, def, other)).toEqual({ id: 0, action: "discard", other });
   for (const motion of motions.discard) {
     const pose = samplePose(motion, from, to, 0.5, false, true);
     expect(pose.scale).toBe(1);
@@ -217,21 +239,29 @@ test("場から捨てる → 番号と側が一致し、ドラッグ着地でも
 });
 test("寝かせる・起こす → 適切な向きのカードの番号と側を返す", () => {
   const s = initialBoard();
-  expect(sample(s, "turn")).toEqual(turn(s, 0, true));
-  expect(sample(s, "wake")).toEqual(turn(s, 2, false));
+  expect(sample(s, "turn", def)).toEqual(turn(s, zones, 0, true));
+  expect(sample(s, "wake", def)).toEqual(turn(s, zones, 2, false));
   for (const other of [true, false]) {
-    expect(eventFor(s, sample(s, "turn"), other)).toEqual({ id: 0, action: "turn", other });
-    expect(eventFor(s, sample(s, "wake"), other)).toEqual({ id: 2, action: "wake", other });
+    expect(eventFor(s, sample(s, "turn", def), def, other)).toEqual({
+      id: 0,
+      action: "turn",
+      other,
+    });
+    expect(eventFor(s, sample(s, "wake", def), def, other)).toEqual({
+      id: 2,
+      action: "wake",
+      other,
+    });
   }
 });
 test("表と裏をめくる → 番号と側が一致し、同じ配置なら動作なし", () => {
   const s = initialBoard(),
-    next = sample(s, "flip");
-  expect(next).toEqual(flip(s, 0));
+    next = sample(s, "flip", def);
+  expect(next).toEqual(flip(s, zones, 0));
   for (const other of [true, false]) {
-    expect(eventFor(s, next, other)).toEqual({ id: 0, action: "flip", other });
-    expect(eventFor(next, s, other)).toEqual({ id: 0, action: "flip", other });
-    expect(eventFor(s, initialBoard(), other)).toBeUndefined();
+    expect(eventFor(s, next, def, other)).toEqual({ id: 0, action: "flip", other });
+    expect(eventFor(next, s, def, other)).toEqual({ id: 0, action: "flip", other });
+    expect(eventFor(s, initialBoard(), def, other)).toBeUndefined();
   }
 });
 test("時間ゼロ・半速・ちょうど終点・大きな時間 → 順番に一度ずつ鳴り、上書きと破棄で止まる", () => {

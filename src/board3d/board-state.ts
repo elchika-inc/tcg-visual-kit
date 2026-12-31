@@ -1,112 +1,149 @@
-import { fieldCount } from "./board-layout";
+import { type BoardDef, type Seat, type ZoneDef, zonesOf } from "./board-def";
 
+type Zones = readonly ZoneDef[];
 type FieldCard = { id: number; sideways: boolean; back: boolean };
 export interface BoardState {
-  deck: readonly number[];
-  hand: readonly number[];
-  field: readonly (FieldCard | null)[];
-  discard: readonly number[];
+  hand: number[];
+  zones: Record<string, FieldCard | null | number[]>;
 }
+export type BoardSetup = (def: BoardDef, seat: Seat) => BoardState;
 
-export function initialBoard(): BoardState {
+export function slots<T extends ZoneDef>(zones: readonly T[]) {
+  return zones.filter((z) => z.kind === "slot");
+}
+export function primary<T extends ZoneDef>(zones: readonly T[], kind: "stack" | "pile") {
+  const zone = zones.find((z) => z.kind === kind);
+  if (!zone) throw new Error("束がありません");
+  return zone;
+}
+export function cardsAt(state: BoardState, id: string) {
+  const value = state.zones[id];
+  return Array.isArray(value) ? value : [];
+}
+export function slotCards(state: BoardState, zones: Zones) {
+  return slots(zones).map(({ id }) => {
+    const card = state.zones[id];
+    return card && !Array.isArray(card) ? card : null;
+  });
+}
+export const sampleSetup: BoardSetup = (def, seat) => {
+  const other = seat === "opponent";
+  const zones = zonesOf(def, seat);
+  const state: BoardState = {
+    hand: other ? [46, 47, 48, 49, 50] : [4, 5, 6, 7, 8],
+    zones: Object.fromEntries(zones.map((z) => [z.id, z.kind === "slot" ? null : []])),
+  };
+  state.zones[primary(zones, "pile").id] = other ? [44, 45] : [1];
+  const stack = Array.from({ length: 32 }, (_, i) => i + (other ? 51 : 9));
+  const field = slots(zones);
+  for (const [index, id] of [
+    [0, other ? 41 : 0],
+    [2, other ? 42 : 2],
+    [3, other ? 43 : 3],
+  ] as const) {
+    const slot = field[index];
+    if (slot) state.zones[slot.id] = { id, sideways: index === 2, back: other && index === 3 };
+    else stack.push(id);
+  }
+  state.zones[primary(zones, "stack").id] = stack;
+  return state;
+};
+function bundle(state: BoardState, zones: Zones, kind: "stack" | "pile", id?: string) {
+  const zone = zones.find((z) => z.kind === kind && (id === undefined || z.id === id));
+  if (!zone || !Object.hasOwn(state.zones, zone.id)) return;
+  const cards = state.zones[zone.id];
+  if (Array.isArray(cards)) return { key: zone.id, cards };
+}
+export function draw(state: BoardState, zones: Zones, stackId?: string): BoardState {
+  const stack = bundle(state, zones, "stack", stackId);
+  const id = stack?.cards.at(-1);
+  if (!stack || id === undefined) return state;
   return {
-    deck: Array.from({ length: 32 }, (_, i) => 9 + i),
-    hand: [4, 5, 6, 7, 8],
-    field: Array.from({ length: fieldCount }, (_, i) =>
-      i === 0 || i === 2 || i === 3 ? { id: i, sideways: i === 2, back: false } : null,
-    ),
-    discard: [1],
+    zones: { ...state.zones, [stack.key]: stack.cards.slice(0, -1) },
+    hand: [...state.hand, id],
   };
 }
-
-export function draw(state: BoardState): BoardState {
-  const id = state.deck.at(-1);
-  if (id === undefined) return state;
-  return { ...state, deck: state.deck.slice(0, -1), hand: [...state.hand, id] };
+export function play(state: BoardState, zones: Zones, id: number, slotId: string): BoardState {
+  if (
+    !zones.some((z) => z.kind === "slot" && z.id === slotId) ||
+    state.zones[slotId] !== null ||
+    !state.hand.includes(id)
+  )
+    return state;
+  return {
+    hand: state.hand.filter((c) => c !== id),
+    zones: { ...state.zones, [slotId]: { id, sideways: false, back: false } },
+  };
 }
-
-export function play(state: BoardState, id: number, index: number): BoardState {
-  if (state.field[index] !== null || !state.hand.includes(id)) return state;
-  const slots = state.field.slice();
-  slots[index] = { id, sideways: false, back: false };
-  return { ...state, hand: state.hand.filter((card) => card !== id), field: slots };
-}
-
-export function playBack(state: BoardState, id: number, index: number) {
-  const next = play(state, id, index);
-  return next === state ? state : flip(next, id);
+export function playBack(state: BoardState, zones: Zones, id: number, slotId: string) {
+  const next = play(state, zones, id, slotId);
+  return next === state ? state : flip(next, zones, id);
 }
 function updateField(
   state: BoardState,
+  zones: Zones,
   id: number,
   change: (card: FieldCard) => FieldCard | null,
 ): BoardState {
-  const index = state.field.findIndex((card) => card?.id === id);
-  const card = state.field[index];
-  if (!card) return state;
-  const next = change(card);
-  if (next === card) return state;
-  const slots = state.field.slice();
-  slots[index] = next;
-  return { ...state, field: slots };
+  for (const slot of slots(zones)) {
+    const card = state.zones[slot.id];
+    if (!card || Array.isArray(card) || card.id !== id) continue;
+    const next = change(card);
+    return next === card ? state : { ...state, zones: { ...state.zones, [slot.id]: next } };
+  }
+  return state;
 }
-
-export function turn(state: BoardState, id: number, sideways: boolean) {
-  return updateField(state, id, (card) =>
+export function turn(state: BoardState, zones: Zones, id: number, sideways: boolean) {
+  return updateField(state, zones, id, (card) =>
     card.sideways === sideways ? card : { ...card, sideways },
   );
 }
 
-export function flip(state: BoardState, id: number) {
-  return updateField(state, id, (card) => ({ ...card, back: !card.back }));
+export function flip(state: BoardState, zones: Zones, id: number) {
+  return updateField(state, zones, id, (card) => ({ ...card, back: !card.back }));
 }
 
-export function restock(state: BoardState, id: number): BoardState {
-  const next = updateField(state, id, () => null);
-  return next === state ? state : { ...next, deck: [...state.deck, id] };
+function moveTo(
+  state: BoardState,
+  zones: Zones,
+  id: number,
+  kind: "stack" | "pile",
+  target?: string,
+) {
+  const dest = bundle(state, zones, kind, target);
+  if (!dest) return state;
+  const next = updateField(state, zones, id, () => null);
+  if (next !== state) next.zones[dest.key] = [...dest.cards, id];
+  return next;
 }
-export function recall(state: BoardState, id: number): BoardState {
-  const next = updateField(state, id, () => null);
+export function restock(state: BoardState, zones: Zones, id: number, stackId?: string) {
+  return moveTo(state, zones, id, "stack", stackId);
+}
+export function discardCard(state: BoardState, zones: Zones, id: number, pileId?: string) {
+  return moveTo(state, zones, id, "pile", pileId);
+}
+export function recall(state: BoardState, zones: Zones, id: number) {
+  const next = updateField(state, zones, id, () => null);
   return next === state ? state : { ...next, hand: [...state.hand, id] };
 }
-
-export function discardCard(state: BoardState, id: number): BoardState {
-  const next = updateField(state, id, () => null);
-  return next === state ? state : { ...next, discard: [...state.discard, id] };
-}
-
-export function initialOpponent(): BoardState {
-  return {
-    deck: Array.from({ length: 32 }, (_, i) => 51 + i),
-    hand: [46, 47, 48, 49, 50],
-    field: [
-      { id: 41, sideways: false, back: false },
-      null,
-      { id: 42, sideways: true, back: false },
-      { id: 43, sideways: false, back: true },
-      null,
-    ],
-    discard: [44, 45],
-  };
-}
-
 type Step = "draw" | "play" | "turn" | "discard";
 
-function attempt(state: BoardState, step: Step): BoardState {
+function attempt(state: BoardState, zones: Zones, step: Step): BoardState {
   switch (step) {
     case "draw":
-      return draw(state);
+      return draw(state, zones);
     case "play": {
       const id = state.hand[0];
-      return id === undefined ? state : play(state, id, state.field.indexOf(null));
+      const slot = slots(zones).find((z) => state.zones[z.id] === null);
+      return id === undefined || !slot ? state : play(state, zones, id, slot.id);
     }
     case "turn": {
-      const card = state.field.find((item) => item && !item.sideways);
-      return card ? turn(state, card.id, true) : state;
+      const card = slotCards(state, zones).find((item) => item && !item.sideways);
+      return card ? turn(state, zones, card.id, true) : state;
     }
     case "discard": {
-      const card = state.field.find((item) => item !== null);
-      return card ? discardCard(state, card.id) : state;
+      const card = slotCards(state, zones).find((item) => item !== null);
+      return card ? discardCard(state, zones, card.id) : state;
     }
   }
 }
@@ -114,10 +151,10 @@ function attempt(state: BoardState, step: Step): BoardState {
 const following = { draw: "play", play: "turn", turn: "discard", discard: "draw" } as const;
 const sounds = { draw: "whoosh", play: "pop", turn: undefined, discard: "pop" } as const;
 
-export function advanceOpponent(state: BoardState, step: Step) {
+export function advanceOpponent(state: BoardState, zones: Zones, step: Step) {
   let current = step;
   do {
-    const next = attempt(state, current);
+    const next = attempt(state, zones, current);
     if (next !== state) return { state: next, step: following[current], sound: sounds[current] };
     current = following[current];
   } while (current !== step);

@@ -94,19 +94,23 @@ function validateSeat(def: BoardDef, seat: Seat, previous?: BoardDef) {
   const zones = zonesOf(def, seat);
 
   const before = previous && zonesOf(previous, seat);
+  if (
+    before &&
+    (before.length !== zones.length ||
+      before.some((z, i) => z.id !== zones[i]?.id || z.kind !== zones[i]?.kind))
+  )
+    throw new Error("場のidまたは種類の並びが変わりました");
   const ids = new Set<string>();
-  for (const [i, s] of zones.entries()) {
+  for (const s of zones) {
     if (ids.has(s.id)) throw new Error(`席の中で場のidが重複しています: ${s.id}`);
     ids.add(s.id);
     positive(s.width ?? def.slotWidth);
     positive(s.height ?? def.slotHeight);
     if (!Number.isFinite(s.x) || !Number.isFinite(s.z)) throw new Error("場の位置が不正です");
-    if (before && (before[i]?.id !== s.id || before[i]?.kind !== s.kind))
-      throw new Error("場のidまたは種類の並びが変わりました");
   }
   const count = (kind: ZoneKind) => zones.filter((s) => s.kind === kind).length;
-  if (zones.length !== 7 || count("slot") !== 5 || count("stack") !== 1 || count("pile") !== 1)
-    throw new Error("各席に場が5つ、山札と捨て札が各1つ必要です");
+  if (!count("slot") || !count("stack") || !count("pile"))
+    throw new Error("各席に場、山札、捨て札が各1つ以上必要です");
 }
 export function validateBoard(def: BoardDef, previous?: BoardDef) {
   positive(def.slotWidth);

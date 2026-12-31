@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { cardName } from "../../shared/card-face";
-import { flip, initialBoard, initialOpponent } from "../board-state";
+import { boardLayout as testLayout } from "../board-layout";
+import { cardsAt, flip, primary, sampleSetup, slotCards } from "../board-state";
 import {
   bannerAt,
   bannerModes,
@@ -11,6 +12,13 @@ import {
   originalCutModes,
   visibleCardFor,
 } from "./screen-overlay";
+
+const layout = testLayout(1),
+  def = layout.def,
+  zones = layout.zones,
+  otherZones = layout.opponent.zones;
+const initialBoard = () => sampleSetup(def, "self");
+const initialOpponent = () => sampleSetup(def, "opponent");
 
 const frame = { width: 1100, height: 800 };
 for (const mode of [...bannerModes, ...originalCutModes.slice(1)]) {
@@ -93,10 +101,12 @@ test("自分の手札・両側の表向きの場 → 読み込み後だけ絵と
   const opponent = initialOpponent();
   for (const id of [
     ...self.hand,
-    ...[...self.field, ...opponent.field].flatMap((c) => (c && !c.back ? [c.id] : [])),
+    ...[...slotCards(self, zones), ...slotCards(opponent, otherZones)].flatMap((c) =>
+      c && !c.back ? [c.id] : [],
+    ),
   ]) {
-    expect(visibleCardFor(id, self, opponent, undefined)).toBeUndefined();
-    expect(visibleCardFor(id, self, opponent, id.toString())).toEqual({
+    expect(visibleCardFor(id, self, opponent, undefined, layout)).toBeUndefined();
+    expect(visibleCardFor(id, self, opponent, id.toString(), layout)).toEqual({
       image: id.toString(),
       title: cardName,
     });
@@ -104,16 +114,16 @@ test("自分の手札・両側の表向きの場 → 読み込み後だけ絵と
 });
 
 test("自分と相手の裏向き・相手の手札・場を離れたカード → 絵も題も返さない", () => {
-  const self = flip(initialBoard(), 0);
+  const self = flip(initialBoard(), zones, 0);
   const opponent = initialOpponent();
   for (const id of [
     0,
     ...opponent.hand,
-    ...opponent.field.flatMap((c) => (c?.back ? [c.id] : [])),
-    ...self.discard,
+    ...slotCards(opponent, otherZones).flatMap((c) => (c?.back ? [c.id] : [])),
+    ...cardsAt(self, primary(zones, "pile").id),
     -1,
   ]) {
-    expect(visibleCardFor(id, self, opponent, "絵")).toBeNull();
+    expect(visibleCardFor(id, self, opponent, "絵", layout)).toBeNull();
   }
 });
 
