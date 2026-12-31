@@ -257,6 +257,9 @@ export const frameDetailShader = `
    const vec3 ends=vec3(${outer},${outer + gap},${outer + gap + inner});
    vec3 lines=smoothstep(ends-aa,ends+aa,vec3(e));
    float metal=1.-lines.x+lines.y-lines.z;
+   // 縞の微分は、画素ごとに処理が分かれる前に求める。
+   vec3 foil=vec3(0.);
+   if(foilFrame>0.) foil=foilSurface(p,light);
    if(e>13.) return art;
    float w=windowDistance(p);
    if(w< -4.) return art;
@@ -282,7 +285,7 @@ export const frameDetailShader = `
        if(frameWeights.w>0.) rim+=frameWeights.w*enamelMetal(p,w,dir,shine,false,px);
        if(goldFrame>0.) rim+=goldFrame*enamelMetal(p,w,dir,shine,true,px);
      }
-     if(foilFrame>0.) rim+=foilFrame*foilSurface(p,light);
+     rim+=foilFrame*foil;
      rim/=opacity;
      if(tier==4) rim=setStone(rim,p,dir,light,px);
      if(tier==5) rim=mix(vec3(.009,.011,.022),rim,metal);
