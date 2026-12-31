@@ -1,7 +1,7 @@
 import { type BoardDef, type Seat, type ZoneDef, zonesOf } from "./board-def";
 
 type Zones = readonly ZoneDef[];
-type FieldCard = { id: number; sideways: boolean; back: boolean };
+type FieldCard = Readonly<{ id: number; sideways: boolean; back: boolean }>;
 export interface BoardState {
   readonly hand: readonly number[];
   readonly zones: Readonly<Record<string, FieldCard | null | readonly number[]>>;
