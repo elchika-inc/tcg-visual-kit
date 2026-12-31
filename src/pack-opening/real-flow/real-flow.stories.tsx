@@ -9,13 +9,13 @@ export default {
   title: "パック開封/袋からケースまで",
   id: "packopening-realflow",
   component: RealFlow,
-  args: { count: 5, depth: "none", frame: "none" },
+  args: { count: 5, stack: "block", frame: "none" },
   argTypes: {
     count: { name: "枚数", control: "radio", options: [5, 11] },
-    depth: {
-      name: "厚み",
-      control: { type: "radio", labels: { none: "なし", solid: "あり" } },
-      options: ["none", "solid"],
+    stack: {
+      name: "束",
+      control: { type: "radio", labels: { block: "厚い束", layers: "重ねた束" } },
+      options: ["block", "layers"],
     },
     frame: {
       name: "枠",
@@ -27,11 +27,15 @@ export default {
 } satisfies Meta<typeof RealFlow>;
 export const Flow: StoryObj<typeof RealFlow> = {};
 export const Full: StoryObj<typeof RealFlow> = {
-  args: { count: 11, depth: "solid", frame: "detail" },
+  args: { count: 11, stack: "block", frame: "detail" },
+};
+export const Layers: StoryObj<typeof RealFlow> = {
+  name: "重ねた束",
+  args: { count: 11, stack: "layers", frame: "none" },
 };
 export const List: StoryObj<typeof RealFlow> = {
   name: "一覧まで",
-  args: { count: 11, depth: "solid", frame: "detail", after: "list" },
+  args: { count: 11, stack: "block", frame: "detail", after: "list" },
   argTypes: {
     after: {
       name: "開けたあと",

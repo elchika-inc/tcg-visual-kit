@@ -64,9 +64,9 @@ test("レア度 → 段 0〜3 と溜めの秒数を対応させる", () => {
   ]);
 });
 test("右に送る → 後ろは前の位置に寄る", () => {
-  expect(inStack(0, true, 1, 0)).toEqual(slot(0, true));
-  expect(inStack(0, true, 1, 0.4).x).toBeGreaterThan(width);
-  expect(inStack(2, true, 1, 0.4).z).toBeCloseTo(slot(1, true).z, 3);
+  expect(inStack(0, "block", 1, 0)).toEqual(slot(0, "block"));
+  expect(inStack(0, "block", 1, 0.4).x).toBeGreaterThan(width);
+  expect(inStack(2, "block", 1, 0.4).z).toBeCloseTo(slot(1, "block").z, 3);
 });
 test("動きを減らす → 送る時間と並ぶ時間を縮め、暗さだけを残して揺れとズームを止める", () => {
   for (const reduced of [true, false]) {

@@ -2,36 +2,37 @@ import { expect, test } from "bun:test";
 import { type Flow, fit, flip, next, order, slot, width, zoom } from "./motion";
 
 test("めくりの両端 → 正面から最後尾へ戻る", () => {
-  expect(flip(0, 0, 5, false)).toEqual(slot(0));
-  expect(flip(0, 1, 5, false)).toEqual(slot(4));
+  expect(flip(0, 0, 5, false, "layers")).toEqual(slot(0, "layers"));
+  expect(flip(0, 1, 5, false, "layers")).toEqual(slot(4, "layers"));
 });
 test("めくりの途中 → 左へ傾いて縮み、影を落として束の奥へ回る", () => {
-  const mid = flip(0, 0.5, 5, false);
+  const mid = flip(0, 0.5, 5, false, "layers");
   expect(mid.x).toBeLessThan(-width);
   expect(mid.roll).toBeGreaterThan(0);
   expect(mid.yaw).toBeLessThan(0);
   expect(mid.scale).toBeCloseTo(0.92);
   expect(mid.shadow).toBe(1);
-  for (let i = 55; i < 100; i++) expect(flip(0, i / 100, 5, false).z).toBeLessThan(slot(4).z);
+  for (let i = 55; i < 100; i++)
+    expect(flip(0, i / 100, 5, false, "layers").z).toBeLessThan(slot(4, "layers").z);
 });
 test("後続の各カード → 単調に一つ手前へ詰まる", () => {
   for (let i = 1; i < 5; i++) {
-    let prev = flip(i, 0, 5, false);
-    expect(prev).toEqual(slot(i));
+    let prev = flip(i, 0, 5, false, "layers");
+    expect(prev).toEqual(slot(i, "layers"));
     for (let t = 1; t <= 100; t++) {
-      const cur = flip(i, t / 100, 5, false);
+      const cur = flip(i, t / 100, 5, false, "layers");
       expect(cur.x).toBeLessThanOrEqual(prev.x);
       expect(cur.y).toBeLessThanOrEqual(prev.y);
       expect(cur.z).toBeGreaterThanOrEqual(prev.z);
       prev = cur;
     }
-    expect(prev).toEqual(slot(i - 1));
+    expect(prev).toEqual(slot(i - 1, "layers"));
   }
 });
 test("動きを減らす → 元の位置と次の位置だけを使う", () => {
   for (let i = 0; i < 5; i++) {
-    expect(flip(i, 0.49, 5, true)).toEqual(slot(i));
-    expect(flip(i, 0.5, 5, true)).toEqual(slot((i + 4) % 5));
+    expect(flip(i, 0.49, 5, true, "layers")).toEqual(slot(i, "layers"));
+    expect(flip(i, 0.5, 5, true, "layers")).toEqual(slot((i + 4) % 5, "layers"));
   }
 });
 test("引き出し完了 → 自動で束に移り、連打を無視して順にめくり、最後の一枚を収めて戻る", () => {
@@ -55,9 +56,9 @@ test("縦長の画面で往復する → 傾きの余白を含めて両端が収
   const room = 2 * 3.66 * Math.tan(Math.PI / 12) * 0.72;
   expect(fit(room, 0)).toEqual({ size: zoom, shift: 0 });
   for (let t = 0; t <= 100; t++) {
-    const { size, shift } = fit(room, flip(0, t / 100, 5, false).shadow);
+    const { size, shift } = fit(room, flip(0, t / 100, 5, false, "layers").shadow);
     for (let i = 0; i < 5; i++) {
-      const at = flip(i, t / 100, 5, false);
+      const at = flip(i, t / 100, 5, false, "layers");
       const center = shift + size * at.x;
       expect(Math.abs(center) + 0.61 * width * size * at.scale).toBeLessThanOrEqual(room / 2);
     }

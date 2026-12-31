@@ -28,18 +28,21 @@ test("11 枚から 10 枚が飛ぶ → 左右に 5 枚ずつ高さを変えて�
 test("1 枚だけ → 飛ぶカードは見えない", () => {
   expect(departure(0, 0, 1).visible).toBe(false);
 });
-test("厚みを切り替える → 板は厚み以上離れ、平面は元の位置に並ぶ", () => {
+test("束を切り替える → 板は厚み以上離れ、平面は右上にずれる", () => {
   for (let i = 0; i < 10; i++) {
-    expect(slot(i, true).z - slot(i + 1, true).z).toBeGreaterThanOrEqual(thickness);
-    expect(slot(i, false).z).toBe(0.01 - i * 0.005);
+    expect(slot(i, "block").z - slot(i + 1, "block").z).toBeGreaterThanOrEqual(thickness);
+    const layer = slot(i, "layers");
+    expect(layer.x).toBe(width * 0.012 * i);
+    expect(layer.y).toBe(width * 0.012 * i);
+    expect(layer.z).toBe(0.01 - i * 0.005);
   }
 });
 test("縦長の画面で 11 枚が往復する → 全カードが傾きの余白を含めて収まる", () => {
   const room = 2 * 3.66 * Math.tan(Math.PI / 12) * 0.72;
   for (let t = 0; t <= 100; t++) {
-    const { size, shift } = fit(room, flip(0, t / 100, 11, false, true).shadow);
+    const { size, shift } = fit(room, flip(0, t / 100, 11, false, "block").shadow);
     for (let i = 0; i < 11; i++) {
-      const at = flip(i, t / 100, 11, false, true);
+      const at = flip(i, t / 100, 11, false, "block");
       expect(Math.abs(shift + size * at.x) + 0.61 * width * size * at.scale).toBeLessThanOrEqual(
         room / 2,
       );
@@ -48,23 +51,25 @@ test("縦長の画面で 11 枚が往復する → 全カードが傾きの余�
 });
 
 test("開いた袋に束を置く → 一番手前の表と最後尾の裏が袋の内側に収まる", () => {
-  for (const [count, solid] of [
-    [11, true],
-    [11, false],
-    [5, true],
+  for (const [count, stack] of [
+    [11, "block"],
+    [11, "layers"],
+    [5, "block"],
   ] as const) {
-    const { offset, clearance } = packed(count, solid);
-    expect(slot(0, solid).z + offset).toBeLessThan(clearance);
-    expect(slot(count - 1, solid).z + offset - (solid ? thickness : 0)).toBeGreaterThan(-clearance);
+    const { offset, clearance } = packed(count, stack);
+    expect(slot(0, stack).z + offset).toBeLessThan(clearance);
+    expect(slot(count - 1, stack).z + offset - (stack === "block" ? thickness : 0)).toBeGreaterThan(
+      -clearance,
+    );
   }
 });
 
 test("板を左へめくる往路 → 左端の裏も次の表より手前にある", () => {
   for (let i = 0; i <= 45; i++) {
     const p = i / 100;
-    const at = flip(0, p, 11, false, true);
+    const at = flip(0, p, 11, false, "block");
     const leftBack =
       at.z - at.scale * ((width / 2) * Math.abs(Math.sin(at.yaw)) + thickness * Math.cos(at.yaw));
-    expect(leftBack).toBeGreaterThan(flip(1, p, 11, false, true).z);
+    expect(leftBack).toBeGreaterThan(flip(1, p, 11, false, "block").z);
   }
 });

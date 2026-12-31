@@ -5,7 +5,7 @@ import { counts, stage } from "./stage";
 
 export function RealStage({
   count,
-  depth,
+  stack,
   frame,
   after = "case",
   panel,
@@ -29,14 +29,21 @@ export function RealStage({
     const dispose = stage(
       canvas.current,
       options.current,
-      { count, depth, frame, after },
+      { count, stack, frame, after },
       setListed,
     );
     setReading(`作成 ${counts.created} / 破棄 ${counts.disposed}`);
     return dispose;
-  }, [count, depth, frame, after]);
+  }, [count, stack, frame, after]);
   return (
-    <div style={{ position: "relative", fontSize: 13, color: "#172947" }}>
+    <div
+      data-backdrop={stack === "layers" ? "navy" : "white"}
+      style={{
+        position: "relative",
+        fontSize: 13,
+        color: stack === "layers" ? "#eef2ff" : "#172947",
+      }}
+    >
       <canvas
         ref={canvas}
         data-real-flow=""

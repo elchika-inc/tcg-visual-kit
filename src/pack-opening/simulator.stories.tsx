@@ -10,7 +10,7 @@ import "./simulator.css";
 function Simulator() {
   const [real, setReal] = useState<Settings>({
     count: 11,
-    depth: "solid",
+    stack: "block",
     frame: "detail",
     after: "list",
   });
@@ -33,14 +33,14 @@ function Simulator() {
           value={real.count}
           change={(count) => setReal({ ...real, count })}
         />
-        <Choices<Settings["depth"]>
-          label="厚み"
+        <Choices<Settings["stack"]>
+          label="束"
           choices={[
-            ["none", "なし"],
-            ["solid", "あり"],
+            ["block", "厚い束"],
+            ["layers", "重ねた束"],
           ]}
-          value={real.depth}
-          change={(depth) => setReal({ ...real, depth })}
+          value={real.stack}
+          change={(stack) => setReal({ ...real, stack })}
         />
         <Choices<Settings["frame"]>
           label="枠"

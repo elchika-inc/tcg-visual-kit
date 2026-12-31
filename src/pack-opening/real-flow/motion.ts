@@ -7,10 +7,11 @@ export const orders = {
   5: order,
   11: ["n", "n", "r", "n", "n", "r", "n", "sr", "r", "sr", "ur"],
 } as const;
+export type Stack = "block" | "layers";
 export type Settings = {
   after?: "case" | "list";
   count: keyof typeof orders;
-  depth: "none" | "solid";
+  stack: Stack;
   frame: "none" | "detail";
 };
 
@@ -100,11 +101,11 @@ function nextCase(state: Flow, event: Event, count: number): Flow {
 export const width = 0.8;
 export const zoom = 1.24;
 export const thickness = width * 0.015;
-export function slot(i: number, solid = false) {
+export function slot(i: number, stack: Stack) {
   return {
-    x: width * 0.006 * i,
-    y: width * 0.006 * i,
-    z: 0.01 - i * (solid ? thickness + 0.001 : 0.005),
+    x: width * (stack === "block" ? 0.006 : 0.012) * i,
+    y: width * (stack === "block" ? 0.006 : 0.012) * i,
+    z: 0.01 - i * (stack === "block" ? thickness + 0.001 : 0.005),
     roll: 0,
     yaw: 0,
     scale: 1,
@@ -113,23 +114,23 @@ export function slot(i: number, solid = false) {
 }
 
 // 袋の中では最前面と最後尾の裏の中点を袋の中心に合わせる。
-export function packed(count: number, solid: boolean) {
-  if (count === 5 && !solid) return { offset: 0, clearance: 0 };
-  const front = slot(0, solid).z;
-  const back = slot(count - 1, solid).z - (solid ? thickness : 0);
+export function packed(count: number, stack: Stack) {
+  if (count === 5 && stack === "layers") return { offset: 0, clearance: 0 };
+  const front = slot(0, stack).z;
+  const back = slot(count - 1, stack).z - (stack === "block" ? thickness : 0);
   return { offset: -(front + back) / 2, clearance: (front - back) / 2 + 0.005 };
 }
 
-export function flip(index: number, p: number, count: number, reduced: boolean, solid = false) {
+export function flip(index: number, p: number, count: number, reduced: boolean, stack: Stack) {
   const back = count - 1;
-  if (reduced) return slot(p < 0.5 ? index : (index + back) % count, solid);
-  if (index > 0) return slot(index - MathUtils.smoothstep(p, 0, 1), solid);
-  if (p === 0 || p === 1) return slot(p * back, solid);
+  if (reduced) return slot(p < 0.5 ? index : (index + back) % count, stack);
+  if (index > 0) return slot(index - MathUtils.smoothstep(p, 0, 1), stack);
+  if (p === 0 || p === 1) return slot(p * back, stack);
   const depth = MathUtils.smoothstep(p, 0.45, 0.55);
   const reach = p < 0.45 ? 1 - (1 - p / 0.45) ** 2 : 1 - MathUtils.smoothstep(p, 0.55, 1);
-  const base = slot(back * depth, solid);
+  const base = slot(back * depth, stack);
   // 往路では左辺が奥へ回る分だけ板を手前へ浮かせ、復路では右辺を奥へ逃がす。
-  const lift = solid ? 1 - 2 * depth : -depth;
+  const lift = stack === "block" ? 1 - 2 * depth : -depth;
   return {
     ...base,
     x: base.x - width * 1.12 * reach,

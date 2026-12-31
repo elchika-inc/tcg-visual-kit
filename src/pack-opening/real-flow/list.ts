@@ -1,5 +1,5 @@
 import { MathUtils } from "three";
-import { type Flow, slot, width } from "./motion";
+import { type Flow, type Stack, slot, width } from "./motion";
 import { clamp, duration, follow, grid, lights, ratio, toss } from "./rare";
 
 export const tiers = { n: 0, r: 1, sr: 2, ur: 3 } as const;
@@ -14,10 +14,10 @@ export function lengthOf(phase: Flow["phase"], level: Level, reduced: boolean) {
   return Infinity;
 }
 
-export function inStack(index: number, solid: boolean, half: number, elapsed: number) {
-  if (elapsed === 0) return slot(index, solid);
-  if (index > 0) return slot(index - follow(elapsed, 13), solid);
-  const at = slot(0, solid);
+export function inStack(index: number, stack: Stack, half: number, elapsed: number) {
+  if (elapsed === 0) return slot(index, stack);
+  if (index > 0) return slot(index - follow(elapsed, 13), stack);
+  const at = slot(0, stack);
   const move = toss(elapsed, half, 1);
   return {
     ...at,
@@ -36,7 +36,7 @@ export function lighting(level: Level, elapsed: number, reduced: boolean, listin
 }
 
 export function lastCard(light: ReturnType<typeof lighting>, clock: number) {
-  const at = slot(0);
+  const at = slot(0, "block");
   const jitter = light.tremor * width;
   return {
     ...at,
@@ -70,7 +70,7 @@ export function inGrid(
   return {
     x: cell.x * width * t,
     y: cell.y * width * t,
-    z: slot(0).z * (1 - t),
+    z: slot(0, "block").z * (1 - t),
     scale: MathUtils.lerp(1, g.scale * (selected ? 1.06 : 1), t),
   };
 }

@@ -24,6 +24,7 @@ import {
   width,
   zoom,
 } from "./motion";
+import { clamp } from "./rare";
 import { glow, particles } from "./rare-visuals";
 
 export const counts = { created: 0, disposed: 0 };
@@ -34,11 +35,10 @@ const { lerp, smoothstep, damp } = T.MathUtils;
 export function stage(
   canvas: HTMLCanvasElement,
   options: Options,
-  { count = 5, depth = "none", frame = "none", after = "case" }: Partial<Settings> = {},
+  { count = 5, stack = "block", frame = "none", after = "case" }: Partial<Settings> = {},
   showHint?: (listed: boolean) => void,
 ) {
-  const solid = depth === "solid";
-  Object.assign(canvas.dataset, { count: String(count), depth, frame });
+  Object.assign(canvas.dataset, { count: String(count), stack, frame });
   canvas.dataset.after = after;
   delete canvas.dataset.focus;
   delete canvas.dataset.dark;
@@ -52,6 +52,8 @@ export function stage(
   const camera = new T.PerspectiveCamera(30, 1, 0.1, 20);
   const studio = studioScene(renderer);
   const { scene, shadow } = studio;
+  if (stack === "layers") scene.background = new T.Color(0x101327);
+  const backdrop = scene.background instanceof T.Color ? scene.background.clone() : undefined;
   const second = shadow.clone();
   second.material = shadow.material.clone();
   const density = { value: 1 },
@@ -59,14 +61,14 @@ export function stage(
   shadow.material.uniforms.density = density;
   second.material.uniforms.density = extra;
   const sound = createSoundEngine();
-  const inside = packed(count, solid);
+  const inside = packed(count, stack);
   const state = initial(),
     action = opening(state, sound),
     pack = model(state, inside.clearance);
   const deck = new T.Group(),
     slab = housing(count);
-  const cards = orders[count].map((rarity) =>
-      card(rarity, solid, frame === "detail", seconds, reducedMotion),
+  const cards = orders[count].map((rarity, index) =>
+      card(rarity, stack, frame === "detail", seconds, reducedMotion, index),
     ),
     meshes = cards.map((c) => c.mesh);
   deck.add(...meshes, slab);
@@ -180,7 +182,7 @@ export function stage(
     pack.group.rotation.set(0, 0, 0);
     for (const [i, c] of cards.entries()) {
       c.mesh.visible = true;
-      c.mesh.position.copy(slot(i, solid));
+      c.mesh.position.copy(slot(i, stack));
       c.mesh.rotation.set(0, 0, 0);
       c.mesh.scale.setScalar(1);
       c.brightness.value = 1;
@@ -228,7 +230,7 @@ export function stage(
       deck.position.z = rise * Math.tan(deck.rotation.x) * (1 - align);
     }
     for (const [i, mesh] of meshes.entries()) {
-      const at = slot(i, solid);
+      const at = slot(i, stack);
       mesh.position.set(
         at.x * align,
         lerp(mesh.position.y, at.y, align),
@@ -245,13 +247,13 @@ export function stage(
 
   function browse(now: number, dt: number) {
     input.lean(deck.rotation, now, dt, options.reduced);
-    const reach = flip(0, p, cards.length, options.reduced, solid).shadow;
+    const reach = flip(0, p, cards.length, options.reduced, stack).shadow;
     const { size, shift } = fit(canvas.clientWidth / scale(), reach);
     deck.scale.setScalar(size);
     deck.position.x = shift;
     for (const [i, mesh] of meshes.entries()) {
       const index = (i - flow.seen + cards.length) % cards.length;
-      const at = flip(index, p, cards.length, options.reduced, solid);
+      const at = flip(index, p, cards.length, options.reduced, stack);
       mesh.position.set(at.x, at.y, at.z);
       mesh.rotation.set(0, at.yaw, at.roll);
       mesh.scale.setScalar(at.scale);
@@ -291,7 +293,7 @@ export function stage(
     for (const [i, c] of cards.entries()) {
       if (i === flow.seen) continue;
       const to = departure(i, at.p, cards.length),
-        from = slot(i + 1, solid);
+        from = slot(i + 1, stack);
       c.mesh.visible = to.visible;
       for (const axis of ["x", "y", "z"] as const)
         c.mesh.position[axis] = lerp(from[axis] * zoom, to[axis] * unit, join) / size;
@@ -381,7 +383,8 @@ export function stage(
   }
 
   function setLighting(dark: number, shake: number, magnify: number, live: number) {
-    if (scene.background instanceof T.Color) scene.background.setScalar(1 - 0.97 * dark);
+    if (backdrop && scene.background instanceof T.Color)
+      scene.background.copy(backdrop).multiplyScalar(1 - 0.97 * dark);
     camera.zoom = 1 + magnify;
     camera.position.x = shake * Math.sin(141 * clock);
     camera.position.y = shake * Math.cos(178 * clock);
@@ -448,9 +451,9 @@ export function stage(
     const { phase } = flow;
     const { size } = fit(canvas.clientWidth / scale(), 0);
     deck.scale.setScalar(size);
-    const stack = phase === "browsing" || phase === "sending";
-    shadow.visible = stack;
-    if (stack) {
+    const browsing = phase === "browsing" || phase === "sending";
+    shadow.visible = browsing;
+    if (browsing) {
       drawStack(dt, size);
       return;
     }
@@ -475,7 +478,7 @@ export function stage(
     for (const [i, m] of meshes.entries()) {
       m.visible = i >= seen;
       if (!m.visible) continue;
-      const at = list.inStack(i - seen, solid, half, phase === "sending" ? elapsed : 0);
+      const at = list.inStack(i - seen, stack, half, phase === "sending" ? elapsed : 0);
       m.position.copy(at);
       m.rotation.set(0, at.yaw, at.roll);
     }
@@ -506,6 +509,21 @@ export function stage(
     else if (flow.phase === "browsing" || flow.phase === "flipping") browse(now, entering ? 0 : dt);
     else drawPack(now, dt);
   }
+  function revealRim() {
+    return options.reduced ? 0 : 1 - clamp(reveal / 0.2);
+  }
+  function rimOpacity(index: number) {
+    const { phase, seen } = flow;
+    if (stack === "block" || ["shown", "listing", "listed", "focus"].includes(phase)) return 0;
+    if (index !== seen) return 1;
+    if (phase === "cased") return 0;
+    if (phase === "reveal") return revealRim();
+    if (phase === "casing") return 1 - p;
+
+    if (phase === "sending")
+      return 1 - clamp(elapsed / list.lengthOf("sending", level, options.reduced));
+    return 1;
+  }
   function topIndex() {
     if (flow.phase === "focus") return flow.focus ?? 0;
     if (flow.phase === "listed" || flow.phase === "listing") return 0;
@@ -529,6 +547,8 @@ export function stage(
   function drawCards(inCase: boolean) {
     const top = topIndex();
     const pixels = readCard(atIndex(top).mesh);
+    for (const [i, c] of cards.entries()) c.setRim(rimOpacity(i));
+    canvas.dataset.rim = rimOpacity(top).toFixed(2);
     for (const c of cards)
       c.update(deck.rotation, inCase ? 1.86 : 1, pixels * renderer.getPixelRatio());
     canvas.dataset.phase = flow.phase;

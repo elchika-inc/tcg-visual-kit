@@ -5,6 +5,7 @@
 @media (orientation:portrait){
  [data-flow] .shine-stage {--stage-height:49dvh}
  [data-flow] .case-hint {--hint-bottom:19px;background:#fffffff2}
+ [data-flow] [data-backdrop=navy] .case-hint {background:#101327f2}
 }
 
 [data-flow] .shine-panel fieldset {border:0}
