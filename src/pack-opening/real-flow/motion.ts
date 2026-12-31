@@ -8,6 +8,7 @@ export const orders = {
   11: ["n", "n", "r", "n", "n", "r", "n", "sr", "r", "sr", "ur"],
 } as const;
 export type Settings = {
+  after?: "case" | "list";
   count: keyof typeof orders;
   depth: "none" | "solid";
   frame: "none" | "detail";
@@ -31,8 +32,58 @@ export function departure(index: number, p: number, count: number) {
   };
 }
 
-export type Flow = { phase: Phase | "browsing" | "flipping" | "casing" | "cased"; seen: number };
-export function next(state: Flow, event: "tap" | "done", count: number): Flow {
+export type Flow = {
+  phase:
+    | Phase
+    | "browsing"
+    | "flipping"
+    | "casing"
+    | "cased"
+    | "sending"
+    | "reveal"
+    | "shown"
+    | "listing"
+    | "listed"
+    | "focus";
+  seen: number;
+  focus?: number;
+};
+
+export function pick(state: Flow, focus?: number): Flow {
+  if (state.phase !== "listed") return state;
+  return focus === undefined ? { phase: "listed", seen: state.seen } : { ...state, focus };
+}
+
+type Event = "tap" | "done" | "back";
+function finishList(state: Flow, count: number): Flow {
+  const { phase, seen } = state;
+  if (phase === "out") return { phase: "browsing", seen };
+  if (phase === "sending")
+    return { phase: count - seen === 2 ? "reveal" : "browsing", seen: seen + 1 };
+  if (phase === "reveal") return { phase: "shown", seen };
+  if (phase === "listing") return { phase: "listed", seen };
+  return state;
+}
+function tapList(state: Flow, event: Event, count: number): Flow {
+  const { phase, seen, focus } = state;
+  if (phase === "focus") return { ...state, phase: "listed" };
+  if (event === "back") return phase === "listed" ? { phase: "sealed", seen: 0 } : state;
+  if (phase === "browsing") return { phase: count - seen === 1 ? "reveal" : "sending", seen };
+  if (phase === "shown") return { phase: "listing", seen };
+  if (phase === "listed" && focus !== undefined) return { ...state, phase: "focus" };
+  return state;
+}
+export function next(
+  state: Flow,
+  event: Event,
+  count: number,
+  after: Settings["after"] = "case",
+): Flow {
+  if (after === "list")
+    return event === "done" ? finishList(state, count) : tapList(state, event, count);
+  return nextCase(state, event, count);
+}
+function nextCase(state: Flow, event: Event, count: number): Flow {
   const { phase, seen } = state;
   if (event === "done") {
     if (phase === "out") return { phase: "browsing", seen };

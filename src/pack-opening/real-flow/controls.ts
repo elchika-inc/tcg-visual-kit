@@ -1,6 +1,7 @@
 import * as T from "three";
 import { tilt } from "../real-case/motion";
 import type { opening } from "../real-pack/opening";
+import { angles } from "./list";
 import type { Flow } from "./motion";
 
 export function controls(
@@ -8,7 +9,9 @@ export function controls(
   action: ReturnType<typeof opening>,
   scale: () => number,
   current: () => Flow["phase"],
-  step: () => void,
+  step: (point?: T.Vector2, code?: string) => void,
+  hover: (point?: T.Vector2) => void,
+  focusWidth: () => number,
 ) {
   const events = new AbortController();
   const listener = { signal: events.signal };
@@ -30,6 +33,15 @@ export function controls(
   }
   function bag(phase: Flow["phase"]) {
     return ["sealed", "pinching", "tearing", "open", "drawing"].includes(phase);
+  }
+  function drag(e: PointerEvent) {
+    if (!grip) return;
+    const dx = e.clientX - grip.x,
+      dy = e.clientY - grip.y;
+    if (Math.hypot(dx, dy) > 5) grip.moved = true;
+    if (grip.phase === "focus" && grip.moved)
+      target.copy(angles(dx / focusWidth(), dy / focusWidth()));
+    if (grip.phase === "cased") target.copy(tilt(dy / 155, dx / 155));
   }
   function reset() {
     if (grip && bag(grip.phase)) action.release(false);
@@ -56,15 +68,13 @@ export function controls(
       if (!e.isPrimary) return;
       const pos = locate(e);
       if (!grip) {
+        if (current() === "listed") hover(point);
         if (current() === "cased") target.set(-point.y * 0.12, point.x * 0.18);
         return;
       }
       if (grip.id !== e.pointerId) return;
       if (bag(grip.phase)) return action.move(pos, scale(), performance.now());
-      const dx = e.clientX - grip.x,
-        dy = e.clientY - grip.y;
-      if (Math.hypot(dx, dy) > 5) grip.moved = true;
-      if (grip.phase === "cased") target.copy(tilt(dy / 155, dx / 155));
+      drag(e);
     },
     listener,
   );
@@ -72,6 +82,7 @@ export function controls(
     "pointerleave",
     () => {
       hovering = false;
+      if (!grip && current() === "listed") hover();
       if (!grip) target.set(0, 0);
     },
     listener,
@@ -86,18 +97,26 @@ export function controls(
         target.set(0, 0);
         const up = e.type === "pointerup";
         if (bag(phase)) action.release(up);
-        else if (up && !moved && phase === current()) step();
+        else if (up && !moved && phase === current()) {
+          if (phase === "listed") locate(e);
+          step(point);
+        }
       },
       listener,
     );
   canvas.addEventListener(
     "keydown",
     (e) => {
-      if (!["Space", "Enter", "ArrowRight"].includes(e.code)) return;
+      const list = current() === "listed" || current() === "focus";
+      if (
+        !["Space", "Enter", "ArrowRight"].includes(e.code) &&
+        !(list && ["ArrowLeft", "Escape"].includes(e.code))
+      )
+        return;
       e.preventDefault();
       if (e.repeat || grip) return;
       if (bag(current())) action.step();
-      else step();
+      else step(undefined, e.code);
     },
     listener,
   );
@@ -105,6 +124,7 @@ export function controls(
   window.addEventListener("blur", reset, listener);
   return {
     target,
+    dragging: () => grip?.phase === "focus" && grip.moved,
     dispose: () => events.abort(),
     lean(rotation: T.Euler, now: number, dt: number, reduced: boolean, weight = 1) {
       const x = hovering ? -point.y * 0.16 : reduced ? 0 : 0.025 * Math.sin(now * 0.001);

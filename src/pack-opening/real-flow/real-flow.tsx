@@ -7,6 +7,7 @@ export function RealStage({
   count,
   depth,
   frame,
+  after = "case",
   panel,
 }: Settings & { panel?: { reduced: boolean; still: boolean } }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -17,23 +18,34 @@ export function RealStage({
   useEffect(() => {
     if (still !== undefined) options.current.still = still;
   }, [still]);
+  const [listed, setListed] = useState(false);
   const [reading, setReading] = useState("");
   useEffect(() => {
     options.current.reduced = reduced;
   }, [reduced]);
   useEffect(() => {
     if (!canvas.current) return;
-    const dispose = stage(canvas.current, options.current, { count, depth, frame });
+    setListed(false);
+    const dispose = stage(
+      canvas.current,
+      options.current,
+      { count, depth, frame, after },
+      setListed,
+    );
     setReading(`作成 ${counts.created} / 破棄 ${counts.disposed}`);
     return dispose;
-  }, [count, depth, frame]);
+  }, [count, depth, frame, after]);
   return (
     <div style={{ position: "relative", fontSize: 13, color: "#172947" }}>
       <canvas
         ref={canvas}
         data-real-flow=""
         tabIndex={0}
-        aria-label="天の稜線。クリック、Space、Enter で→ で袋を開き、めくり、ケースに入れる。ドラッグで回し、もう一度押すと袋に戻る"
+        aria-label={
+          after === "list"
+            ? "天の稜線。クリック、Space、Enter、→ で袋を開き、カードを 1 枚ずつ送り、一覧に並べる。一覧では ← → で選び、Enter で大きく見る。Escape で戻る"
+            : "天の稜線。クリック、Space、Enter で→ で袋を開き、めくり、ケースに入れる。ドラッグで回し、もう一度押すと袋に戻る"
+        }
         style={{
           display: "block",
           width: "100%",
@@ -75,7 +87,9 @@ export function RealStage({
           pointerEvents: "none",
         }}
       >
-        クリック・Space・Enter・→ で進む　ドラッグで開封・回転
+        {listed
+          ? "カードを押す・← → と Enter で大きく見る　外を押す・Esc で最初へ"
+          : "クリック・Space・Enter・→ で進む　ドラッグで開封・回転"}
       </div>
       <output style={{ position: "absolute", bottom: 6, left: 8 }}>{reading}</output>
     </div>
