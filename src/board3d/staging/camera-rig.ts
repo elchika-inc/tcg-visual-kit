@@ -149,12 +149,15 @@ export function cameraRig(camera: PerspectiveCamera, target: Vector3) {
       start.y - end.y,
     );
   }
-  // 相手の手札は卓の奥端より先にある。枚数が変わったときだけ四隅を作り直す。
+  // 相手の手札は卓の奥端より先にある。枚数か奥端が変わったときに四隅を作り直す。
+  let cachedEdge: number | undefined;
   let corners: Vector3[] = [];
-  function handCorners(count: number) {
-    if (corners.length === count * 4) return corners;
+  function handCorners(count: number, layout: Layout) {
+    const edge = layout.centerZ - layout.depth / 2;
+    if (cachedEdge === edge && corners.length === count * 4) return corners;
+    cachedEdge = edge;
     corners = [];
-    for (const { x, y, z, rotation } of opponentHand(count)) {
+    for (const { x, y, z, rotation } of opponentHand(count, layout)) {
       const sin = Math.sin(rotation);
       const cos = Math.cos(rotation);
       for (const dx of [-0.5, 0.5])
@@ -187,14 +190,14 @@ export function cameraRig(camera: PerspectiveCamera, target: Vector3) {
     }
     if (!(camera.aspect > 0 && Number.isFinite(camera.aspect))) return 0;
     if (peak) {
-      const hand = opponentHand(handCount).map(({ x, y, z }) => new Vector3(x, y, z));
+      const hand = opponentHand(handCount, layout).map(({ x, y, z }) => new Vector3(x, y, z));
       // 最大時の余白で全区間を縮め、入りと戻りの緩急を保つ。
       const ratio = keepVisible([...centers, ...hand], (amount) => move(amount, peak));
       restore();
       move(ratio);
       return ratio;
     }
-    return keepVisible(handCorners(handCount), move, layout);
+    return keepVisible(handCorners(handCount, layout), move, layout);
   }
   function apply(
     mode: CameraMode,

@@ -40,9 +40,9 @@ export function labelPoint(corners: [number, number][]) {
   return top;
 }
 
-export function slotCorners({ field, slotWidth, slotHeight }: Layout, index: number) {
+export function slotCorners({ field }: Layout, index: number) {
   const slot = field[index];
-  if (!slot || ![slotWidth, slotHeight].every((n) => Number.isFinite(n) && n > 0)) return [];
+  if (!slot || ![slot.width, slot.height].every((n) => Number.isFinite(n) && n > 0)) return [];
   return (
     [
       [-1, -1],
@@ -51,7 +51,7 @@ export function slotCorners({ field, slotWidth, slotHeight }: Layout, index: num
       [-1, 1],
     ] as const
   ).map(([dx, dz]) => ({
-    x: slot.x + (dx * slotWidth) / 2,
-    z: slot.z + (dz * slotHeight) / 2,
+    x: slot.x + (dx * slot.width) / 2,
+    z: slot.z + (dz * slot.height) / 2,
   }));
 }

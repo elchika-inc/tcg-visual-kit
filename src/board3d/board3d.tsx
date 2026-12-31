@@ -3,7 +3,7 @@ import "./board3d.css";
 import { useSound } from "../pack-opening/sound/sound-port";
 import { type BoardOptions, createBoardStage } from "./board-stage";
 
-export function Board3d({ cards, shadows, foil, imageUrl, gallery }: BoardOptions) {
+export function Board3d({ board, cards, shadows, foil, imageUrl, gallery }: BoardOptions) {
   const [inspecting, setInspecting] = useState(false);
   const sound = useSound();
   const badge = useRef<HTMLSpanElement>(null);
@@ -22,7 +22,7 @@ export function Board3d({ cards, shadows, foil, imageUrl, gallery }: BoardOption
     root.append(canvas);
     const current = createBoardStage(
       canvas,
-      { cards, shadows, foil, imageUrl, gallery },
+      { board, cards, shadows, foil, imageUrl, gallery },
       {
         reduced: () => motion.matches,
         sound: (name) => sound.play(name),
@@ -85,7 +85,7 @@ export function Board3d({ cards, shadows, foil, imageUrl, gallery }: BoardOption
         delete root.dataset[key];
       stage.current = null;
     };
-  }, [cards, shadows, foil, imageUrl, sound, gallery]);
+  }, [board, cards, shadows, foil, imageUrl, sound, gallery]);
   return (
     <div
       ref={host}

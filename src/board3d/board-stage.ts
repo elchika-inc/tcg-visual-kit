@@ -4,6 +4,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { CardRarity } from "../shared/card";
 import { type FoilLight, pointerToLight, STATIC_LIGHT } from "../shared/light";
 import { createBack, createBoardCard, createDeck } from "./board-card";
+import { type BoardSource, defaultBoard } from "./board-def";
 import { bindInput } from "./board-input";
 import {
   boardLayout,
@@ -127,6 +128,7 @@ export function getLiveStageCount() {
 }
 
 export interface BoardOptions {
+  board?: BoardSource;
   gallery?: Gallery;
   cards: boolean;
   shadows: boolean;
@@ -146,6 +148,7 @@ interface Feedback {
 }
 
 function createTable(
+  initial: Layout,
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
   options: BoardOptions,
@@ -158,7 +161,7 @@ function createTable(
   dice: DiceLayer | undefined,
   stats: ReturnType<typeof observeStage>,
 ) {
-  let zones = boardLayout(canvas.clientWidth / canvas.clientHeight);
+  let zones = initial;
   let mat = createMat(zones);
   scene.add(mat.mesh);
   const back = createBack();
@@ -186,7 +189,7 @@ function createTable(
     targets.clear();
     poses.clear();
     place(state, zones, pile, handPoses(state.hand.length, camera.aspect, camera.fov));
-    place(opponent, zones.opponent, otherPile, opponentHand(opponent.hand.length));
+    place(opponent, zones.opponent, otherPile, opponentHand(opponent.hand.length, zones));
     for (const [id, pose] of poses) ensureCard(id, pose);
   }
   function place(
@@ -1396,7 +1399,7 @@ function createTable(
       return true;
     },
     resize(next: Layout) {
-      if (zones.width !== next.width) {
+      if (JSON.stringify(zones) !== JSON.stringify(next)) {
         scene.remove(mat.mesh);
         mat.dispose();
         mat = createMat(next);
@@ -1442,6 +1445,14 @@ export function createBoardStage(
   options: BoardOptions,
   feedback: Feedback,
 ) {
+  const source = options.board ?? defaultBoard;
+  function resolve(aspect: number) {
+    return typeof source === "function" ? source(aspect) : source;
+  }
+  const initialAspect =
+    canvas.clientWidth && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : 1;
+  let definition = structuredClone(resolve(initialAspect));
+  let currentLayout = boardLayout(initialAspect, definition);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x090b19);
@@ -1503,6 +1514,7 @@ export function createBoardStage(
   const overlays = options.gallery ? createOverlayLayer(canvas, stats) : undefined;
   const dice = options.gallery ? createDiceLayer(scene, canvas, stats) : undefined;
   const table = createTable(
+    currentLayout,
     scene,
     camera,
     options,
@@ -1519,11 +1531,7 @@ export function createBoardStage(
   let overhead = false;
   function preset(top: boolean) {
     const phi = top ? 0.0001 : 0.72;
-    return new THREE.Spherical(
-      viewDistance(boardLayout(camera.aspect), camera.aspect, camera.fov, phi),
-      phi,
-      0,
-    );
+    return new THREE.Spherical(viewDistance(currentLayout, camera.aspect, camera.fov, phi), phi, 0);
   }
   function position(view: THREE.Spherical) {
     camera.position.setFromSpherical(view).add(controls.target);
@@ -1535,7 +1543,10 @@ export function createBoardStage(
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const previous = radius;
-    const zones = boardLayout(camera.aspect);
+    const next = resolve(camera.aspect);
+    const zones = boardLayout(camera.aspect, next, definition);
+    definition = structuredClone(next);
+    currentLayout = zones;
     radius = preset(overhead).radius;
     controls.maxDistance = Math.max(preset(false).radius, preset(true).radius) * 1.65;
     camera.far = controls.maxDistance + 30;

@@ -50,7 +50,9 @@ test("不正な寸法・番号・時刻・座標 → 描画対象を返さない
   for (const n of [NaN, -1, 0]) {
     expect(zoomBox(n, 10)).toBeUndefined();
     expect(zoomBox(10, n)).toBeUndefined();
-    expect(slotCorners({ ...boardLayout(1), slotWidth: n }, 0)).toEqual([]);
+    const layout = boardLayout(1);
+    for (const slot of layout.field.slice(0, 1)) slot.width = n;
+    expect(slotCorners(layout, 0)).toEqual([]);
   }
   expect(slotCorners(boardLayout(1), -1)).toEqual([]);
   expect(opacityAt(0, true, NaN)).toBe(0);

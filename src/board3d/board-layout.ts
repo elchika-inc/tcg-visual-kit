@@ -1,33 +1,54 @@
+import {
+  type BoardDef,
+  type BoardSource,
+  defaultBoard,
+  type Seat,
+  tableSize,
+  validateBoard,
+  zonesOf,
+} from "./board-def";
 export const cardHeight = 88 / 63;
 export const fieldCount = 5;
 export const slotHeight = 1.76;
 
-function slot(label: string, x: number, z: number) {
-  return { label, space: "table" as const, x, z };
+function side(def: BoardDef, seat: Seat) {
+  const zones = zonesOf(def, seat).map(({ kind, label, x, z, width, height, labelAt }) => ({
+    kind,
+    label,
+    x,
+    z,
+    space: "table" as const,
+    width: width ?? def.slotWidth,
+    height: height ?? def.slotHeight,
+    labelAt: labelAt ?? (kind === "slot" ? ("toward-center" as const) : ("beside" as const)),
+  }));
+  const deck = zones.find((s) => s.kind === "stack");
+  const discard = zones.find((s) => s.kind === "pile");
+  if (!deck || !discard) throw new Error("束がありません");
+  return { field: zones.filter((s) => s.kind === "slot"), deck, discard };
 }
-export function boardLayout(aspect: number) {
-  const narrow = aspect < 1;
-  const gap = narrow ? 1.42 : 1.62;
+
+export function boardLayout(
+  aspect: number,
+  source: BoardSource = defaultBoard,
+  previous?: BoardDef,
+) {
+  const def = typeof source === "function" ? source(aspect) : source;
+  validateBoard(def, previous);
   return {
-    width: narrow ? 7.25 : 9,
-    depth: 10,
-    centerZ: -2.5,
-    opponent: {
-      field: Array.from({ length: fieldCount }, (_, i) => slot("場", (i - 2) * gap, -4.16)),
-      deck: slot("山札", -2 * gap, -6.26),
-      discard: slot("捨て札", 2 * gap, -6.26),
-    },
-    slotWidth: narrow ? 1.12 : 1.48,
-    slotHeight,
-    field: Array.from({ length: fieldCount }, (_, i) => slot("場", (i - 2) * gap, -0.84)),
-    deck: slot("山札", 2 * gap, 1.26),
-    discard: slot("捨て札", -2 * gap, 1.26),
+    ...tableSize(def),
+    centerZ: def.centerZ,
+    slotWidth: def.slotWidth,
+    slotHeight: def.slotHeight,
+    ...side(def, "self"),
+    opponent: side(def, "opponent"),
   };
 }
 export type Layout = ReturnType<typeof boardLayout>;
 
 export function tablePose(zone: Layout["deck"], sideways = false) {
-  return { ...zone, y: 0.065, rotation: sideways ? -Math.PI / 2 : 0 };
+  const { space, label, x, z } = zone;
+  return { space, label, x, z, y: 0.065, rotation: sideways ? -Math.PI / 2 : 0 };
 }
 
 // 扇の端のカードが回転した後の横幅も含めて、必要な距離を逆算する。
@@ -57,8 +78,10 @@ export function inspectDistance(aspect: number, fov: number) {
   return Math.max(0.6 / aspect, cardHeight / 1.45) / tan + margin;
 }
 
-const fanZ = -7.65;
-export function opponentHand(count: number) {
+function fanZ(layout: Layout) {
+  return layout.centerZ - layout.depth / 2 - 0.15;
+}
+export function opponentHand(count: number, layout = boardLayout(1)) {
   const spread = Math.min(0.5, 2.6 / Math.max(count - 1, 1));
   return Array.from({ length: count }, (_, i) => {
     const t = count === 1 ? 0 : (2 * i) / (count - 1) - 1;
@@ -67,7 +90,7 @@ export function opponentHand(count: number) {
       label: "手札",
       x: (i - (count - 1) / 2) * spread,
       y: 0.09 + i * 0.036,
-      z: fanZ + 0.16 * t * t,
+      z: fanZ(layout) + 0.16 * t * t,
       rotation: -t * 0.2,
     };
   });
@@ -78,7 +101,7 @@ export const viewTargetZ = -1.5;
 export function viewDistance(layout: Layout, aspect: number, fov: number, phi: number) {
   const tan = Math.tan((fov * Math.PI) / 360);
   const near = layout.centerZ + layout.depth / 2 - viewTargetZ;
-  const far = fanZ - 0.85 - viewTargetZ;
+  const far = fanZ(layout) - 0.85 - viewTargetZ;
   const width = (layout.width / 2 + 0.1) / (tan * aspect);
   const height = (z: number) =>
     (Math.abs(z) * Math.cos(phi)) / (tan * (aspect < 1 ? 0.8 : 0.94)) + z * Math.sin(phi);
