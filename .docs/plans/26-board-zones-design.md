@@ -61,7 +61,7 @@ interface ZoneDef {
   z: number;
   width?: number;    // 枠の大きさ。無ければ、定義の既定
   height?: number;
-  labelAt?: "toward-center" | "outward";
+  labelAt?: "toward-center" | "beside";
 }
 
 interface BoardDef {
@@ -82,7 +82,7 @@ type BoardSource = BoardDef | ((aspect: number) => BoardDef);
   - `stack`: 裏向きに積む束（いまの「山札」）。
   - `pile`: 表向きに重ねる束（いまの「捨て札」）。
 - 場の「列」は、`slot` を並べて作る。並びを作る関数 `row(count, { z, gap, label, idPrefix })` を用意する。
-- `labelAt` は、いまの 2 つの置き方に、名前を付けた物。`"toward-center"` は、枠の外の、卓の中心線の側（いまの「場」）。`"outward"` は、枠の外の、卓の左右の端の側（いまの山札と捨て札。`x` が 0 の時は、右の側）。無ければ、`slot` は `"toward-center"`、束は `"outward"`。離す幅の数値は、いまと同じ。
+- `labelAt` は、いまの 2 つの置き方に、名前を付けた物。`"toward-center"` は、枠の外の、卓の中心線の側（いまの「場」）。`"beside"` は、枠の横の、卓の中央（x=0）の側。`x` が 0 の時は、右の側。無ければ、`slot` は `"toward-center"`、束は `"beside"`。離す幅の数値は、いまと同じ。
 - `"mirror"` は、自分の側の場を、点 `(0, centerZ)` のまわりに半回転して写す。写したあとの `slot` は、`x` の小さい順（同じ `x` なら、中心線に近い順）に並べ直す。これで、相手の場の順は、いまと同じ「画面の左から右」になる。
 - 卓の幅（無い時）は、両方の席の枠の端のうち、`x = 0` からいちばん遠い端までの距離の 2 倍に、いまと同じ余白を足した物。卓は、いつも `x = 0` を中心に置くので、片側に寄った形でも、枠が卓と画面の外へ出ない。奥行きは、枠の `z` の外接に、いまと同じ余白を足した物。
 - 画面の縦横比で形を変えたい時は、関数（`aspect` → 定義）で渡す。**関数は、どの縦横比でも、同じ `id` と種類の列を返す。** 変えてよいのは、位置・大きさ・文字だけ。
