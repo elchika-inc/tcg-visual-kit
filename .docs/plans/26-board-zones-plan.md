@@ -56,7 +56,7 @@
 1. `src/board3d/board-presets.ts` に、見本の形を 3 つ書く（K9）。
 2. `motions.stories.tsx` に、形を切り替える操作を足す。切り替えると、盤面を作り直す。
 3. `src/board3d/README.md` に、定義の書き方を書く（K10）。
-4. `design/spec.md` の §6 に D7 を足す:「盤面の場は、定義（`BoardDef`）で決める。種類は `slot`・`stack`・`pile` の 3 つ。席は 2 つ」。
+4. `design/spec.md` の §6 に D8 を足す:「盤面の場は、定義（`BoardDef`）で決める。種類は `slot`・`stack`・`pile` の 3 つ。席は 2 つ」。
 
 ## 5. スコープ外
 

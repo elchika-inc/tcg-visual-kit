@@ -167,7 +167,7 @@ type Target = number | { seat: Seat; zone: string } | "close" | "blocked";
 
 ### K10. 文書
 
-`src/board3d/README.md`（無ければ作る）に、定義の書き方（型・種類・`row`・既定の定義の写し方・主の束・関数で渡す時の決まり・定義を作り置きすること）を書く。`design/spec.md` の決定の表に D7 を足す。
+`src/board3d/README.md`（無ければ作る）に、定義の書き方（型・種類・`row`・既定の定義の写し方・主の束・関数で渡す時の決まり・定義を作り置きすること）を書く。`design/spec.md` の決定の表に D8 を足す。
 
 ## 4. 却下した案
 
