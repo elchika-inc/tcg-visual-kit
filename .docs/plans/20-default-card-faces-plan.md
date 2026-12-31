@@ -134,7 +134,7 @@
 - 道具は、実装者の環境にあるブラウザの道具を使う（リポの依存には足さない）。使えなければ、止めずに理由を報告し、司令塔が撮る。
 - 変更の前の写真は、作業コピーの土台（編集の前）で撮る。
 - 画面の幅は 1200px。画面の「動きを減らす」を入れる。
-- 表も裏も、絵を読み込んでから出る。盤面は、canvas の `data-ready` が立ってから撮る（K13 で、裏の読み込みも待つ）。
+- 表も裏も、絵を読み込んでから出る。盤面は、盤面の根の要素の `data-ready` が立ってから撮る（K13 で、裏の読み込みも待つ）。
 
 ### 表
 
@@ -149,7 +149,7 @@
 | 裏が、1 つ | 盤面の見本（`board3d-table--table`）で、山札・相手の手札の裏を撮る。箱の流れ（`packopening-boxflow--preview`）で、袋を開けてカードを 1 枚選び、大きく見る場面で、横へ大きくドラッグして、裏で止まった所を撮る。2 つの写真の裏が、同じ絵（内枠・格子・中央の紋）に見える。箱の流れの裏は、盤面より暗く見えてよい（§7） |
 | 1 枚ずつ送る流れの、裏の色 | `src/pack-opening/real-flow/card.ts` に `0x18233f` が 1 行あり、`0x152137` が 0 行 |
 | 裏が、返しても同じ | `cardBackSvg()` を、630 × 880 の canvas に描き、左右に返した物・上下に返した物と、画素ごとに比べる。差が 16（0〜255）を超える画素が、0。0 にならない時は、数と場所を書く |
-| 盤面の、裏を読む 2 か所 | 盤面の見本で、導入の場面のボタンが押せて、場面が始まる。破片・はがれる効果を、伏せたカードに掛けて、裏の絵で出る。どちらも、変更の前と同じに動く |
+| 盤面の、裏を読む 2 か所 | 盤面の「動きの見本帳」（`board3d-motions--gallery-story`）で、導入の場面のボタンが押せて、場面が始まる。破片・はがれる効果を、伏せたカードに掛けて、裏の絵で出る。どちらも、変更の前と同じに動く |
 | 袋の絵が、変わらない | パック開封の「いまの型」（`packopening-samples--current`）の、袋が出ている所を、前と後で撮って比べる。袋の面の、違う画素が 0。0 にならない時は、量と理由を書く |
 | 光り方と、残る枠の式を、変えていない | `src/card-effects/` の中で、差分があるファイルが、`simulator.stories.tsx`・`simulator-case.ts` と、K6 の 4 つ（`materials.ts`・`materials.test.ts`・`extra-frames.ts`・`material-card.ts`）と、`frame-detail.ts`（差分は、`marks` の定義と、呼ぶ 1 行だけ）だけ（`git diff --stat` で見る）。K6 の 4 つの差分は、アーチの行だけ。`src/pack-opening/real-flow/card.ts` の差分は、読み込みの行・型の行・表の絵の呼び出し・裏の色の行だけ。`src/pack-opening/box-flow/visuals.ts` の差分は、読み込みの行・表の絵の呼び出し・K15 の行だけ |
 | 前の表と裏が、残っていない | `src` を検索する。`story-art` を読み込む行が、`samples.tsx` の 1 行だけ。`cardTitle` が、`story-art.ts` の中だけ。`createBack` の中の `getContext` が 0 行。`box-flow/visuals.ts` の `crest` が 0 行。「天の稜線」が、K18 のファイル（`box-flow/box.ts`・`box.test.ts`・`box-flow.tsx`、`real-pack/print.ts`・`real-pack.stories.tsx`、`real-flow/real-flow.tsx`、`story-art.ts`、`samples/slab.test.ts`）だけ。検索の前に、変更の前の作業コピーで、同じ検索が、語ごとに 1 行以上、多く当たることを確かめる |
