@@ -88,6 +88,7 @@ export function bindInput(
   }
   function hit() {
     const targets = options.hitObjects();
+    if (!targets.size) return;
     // 手札は深度を消して最後に描くので、距離にかかわらず優先する。
     for (const layer of [1, 0]) {
       ray.layers.set(layer);
@@ -306,12 +307,18 @@ export function hitPile(
   topFor: InputOptions["discardTop"],
 ) {
   ray.layers.set(0);
-  return zones.find((zone) => {
-    if (zone.kind !== "pile") return false;
-    if (point && inside(point, zone)) return true;
+  const piles = zones.filter((z) => z.kind === "pile");
+  let nearest: Layout["zones"][number] | undefined;
+  let distance = Infinity;
+  for (const zone of piles) {
     const top = topFor(zone.id);
-    return top !== undefined && ray.intersectObject(top).length > 0;
-  });
+    const hit = top && ray.intersectObject(top)[0];
+    if (hit && hit.distance < distance) {
+      distance = hit.distance;
+      nearest = zone;
+    }
+  }
+  return nearest ?? (point ? piles.find((zone) => inside(point, zone)) : undefined);
 }
 
 export function hitStack(

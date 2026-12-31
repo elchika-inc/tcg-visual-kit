@@ -257,8 +257,14 @@ function createTable(
         );
     }
   }
+  function selfBack(id: number) {
+    return fieldOf(state).some((c) => c?.id === id && c.back);
+  }
   function opponentBack(id: number) {
     return opponent.hand.includes(id) || fieldOf(opponent).some((c) => c?.id === id && c.back);
+  }
+  function startsFaceDown(id: number) {
+    return opponentBack(id) || selfBack(id);
   }
   function ensureCard(id: number, pose: Pose) {
     let card = cards.get(id);
@@ -271,7 +277,7 @@ function createTable(
       parent.add(card.group);
       card.group.position.set(pose.x, pose.y, pose.z);
       card.group.rotation.set(parent === camera ? 0 : -Math.PI / 2, 0, pose.rotation);
-      if (opponentBack(id)) card.group.rotateY(Math.PI);
+      if (startsFaceDown(id)) card.group.rotateY(Math.PI);
     }
     if (!card.group.parent && !temporary.has(id)) scene.add(card.group);
     targets.set(card.group, cardTarget(id));
@@ -761,6 +767,7 @@ function createTable(
       !findMotion(action, gallery.choices[action])
     )
       return;
+    if (!preview && action === "draw" && mainCards(state).length === 0) return;
     if (!preview || refreshPreview) preview = prepare(action);
     return preview;
   }
@@ -1100,8 +1107,7 @@ function createTable(
     position.set(0, 0, -inspectDistance(camera.aspect, camera.fov));
     const { x, y } = input.pointer.clampScalar(-1, 1);
     rotation.setFromEuler(angles.set(-y * inspectTilt, x * inspectTilt, 0));
-    if (fieldOf(state).some((slot) => slot?.id === id && slot.back))
-      rotation.multiply(twist.setFromAxisAngle(axis, Math.PI));
+    if (selfBack(id)) rotation.multiply(twist.setFromAxisAngle(axis, Math.PI));
     return approach(group, amount, false);
   }
   function interrupt(id: number, group: THREE.Group, reduced: boolean) {

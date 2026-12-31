@@ -84,3 +84,29 @@ for (const zone of zones.filter((z) => z.kind === "pile")) {
 test("末尾の予備の束だけが消えた時も定義の変更を拒む", () => {
   expect(() => boardLayout(1, { ...def, self: def.self.slice(0, -1) }, def)).toThrow(/並び/);
 });
+
+test("奥の枠と手前の上面が重なる時は近い上面へ捨てる", () => {
+  const piles = zones.filter((z) => z.kind === "pile").map((z, i) => ({ ...z, x: 0, z: i * 2 }));
+  const top = new Group();
+  top.add(new Mesh(new BoxGeometry(1, 0.02, 1.4)));
+  top.position.set(0, 1, 2);
+  top.updateMatrixWorld();
+  const point = new Vector3();
+  const ray = new Raycaster(new Vector3(0, 2, 4), new Vector3(0, -1, -2).normalize());
+  expect(hitPile(piles, point, ray, (id) => (id === "控え" ? top : undefined))?.id).toBe("控え");
+});
+test("相手専用の場の列で引く・出す・捨てる", () => {
+  const opponent = def.self.map((z) => ({ ...z, id: `相手${z.id}` }));
+  const board = { ...def, opponent };
+  const before = sampleSetup(board, "opponent");
+  const next = draw(before, opponent);
+  const played = play(next, opponent, 82, "相手field1");
+  const discarded = discardCard(played, opponent, 82);
+  expect(eventFor(before, next, board, true)).toEqual({ action: "draw", id: 82, other: true });
+  expect(eventFor(next, played, board, true)).toEqual({ action: "play", id: 82, other: true });
+  expect(eventFor(played, discarded, board, true)).toEqual({
+    action: "discard",
+    id: 82,
+    other: true,
+  });
+});
