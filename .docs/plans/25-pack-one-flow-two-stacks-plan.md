@@ -246,3 +246,5 @@ git grep -n -E "depth: \"(none|solid)\"|depth === \"solid\"|Settings\[\"depth\"\
 ## 10. 実装の記録
 
 縁の色相の式に必要な束の中の順番を渡すため、`card()` の末尾に `index: number` を追加した。`orders[count].map()` の第 2 引数を渡し、`rim(index)` で使う。
+
+レビューを受け、濃さが 0 の縁を描画対象から外した。濃さが正に戻ると再表示する。

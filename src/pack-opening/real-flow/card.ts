@@ -161,7 +161,9 @@ void main(){
   return {
     mesh,
     setRim(value: number) {
-      if (band) band.material.opacity = T.MathUtils.clamp(value, 0, 1);
+      if (!band) return;
+      band.material.opacity = T.MathUtils.clamp(value, 0, 1);
+      band.visible = band.material.opacity > 0;
     },
     brightness,
     update(rotation: T.Euler, gain: number, pixels: number) {
