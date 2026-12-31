@@ -1,4 +1,5 @@
 import { cardHeight, type Layout } from "../board-layout";
+import { slots } from "../board-state";
 
 export const description = ["これは見本の説明文です。", "数値や効果は、まだありません。"] as const;
 export type Mark = "なし" | "札" | "暗くする";
@@ -40,8 +41,8 @@ export function labelPoint(corners: [number, number][]) {
   return top;
 }
 
-export function slotCorners({ field }: Layout, index: number) {
-  const slot = field[index];
+export function slotCorners({ zones }: Layout, index: number) {
+  const slot = slots(zones)[index];
   if (!slot || ![slot.width, slot.height].every((n) => Number.isFinite(n) && n > 0)) return [];
   return (
     [

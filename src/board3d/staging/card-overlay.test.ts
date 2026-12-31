@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { boardLayout } from "../board-layout";
+import { slots as fields } from "../board-state";
 import { labelPoint, opacityAt, slotCorners, zoomBox } from "./card-overlay";
 
 test("横長と縦長 → 絵は高さの62%で説明欄は幅に収まる", () => {
@@ -51,7 +52,7 @@ test("不正な寸法・番号・時刻・座標 → 描画対象を返さない
     expect(zoomBox(n, 10)).toBeUndefined();
     expect(zoomBox(10, n)).toBeUndefined();
     const layout = boardLayout(1);
-    for (const slot of layout.field.slice(0, 1)) slot.width = n;
+    for (const slot of fields(layout.zones).slice(0, 1)) slot.width = n;
     expect(slotCorners(layout, 0)).toEqual([]);
   }
   expect(slotCorners(boardLayout(1), -1)).toEqual([]);

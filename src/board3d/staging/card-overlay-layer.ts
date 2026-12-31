@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { fieldCount, type Layout } from "../board-layout";
-import type { BoardState } from "../board-state";
+import type { Layout } from "../board-layout";
+import { type BoardState, slotCards, slots } from "../board-state";
 import {
   type CardOptions,
   description,
@@ -12,7 +12,11 @@ import {
 import type { observeStage } from "./effect-layer";
 import "../card-overlay.css";
 
-export function createCardLayer(canvas: HTMLCanvasElement, stats: ReturnType<typeof observeStage>) {
+export function createCardLayer(
+  canvas: HTMLCanvasElement,
+  layout: Layout,
+  stats: ReturnType<typeof observeStage>,
+) {
   const root = document.createElement("div");
   root.className = "card-overlay";
   root.setAttribute("aria-hidden", "true");
@@ -58,17 +62,17 @@ export function createCardLayer(canvas: HTMLCanvasElement, stats: ReturnType<typ
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   root.append(svg);
-  const frames = Array.from({ length: fieldCount }, (_, i) => {
+  const frames = slots(layout.zones).map(({ id }, i) => {
     const polygon = document.createElementNS(ns, "polygon");
     polygon.dataset.slot = String(i);
     svg.append(polygon);
-    return polygon;
+    return { polygon, id };
   });
   if (stats) stats.created.elements += 1 + frames.length;
   function drawSlots(state: BoardState, layout: Layout, camera: THREE.Camera, dragging: boolean) {
     const active: number[] = [];
-    frames.forEach((polygon, i) => {
-      if (!dragging || state.field[i]) {
+    frames.forEach(({ polygon, id }, i) => {
+      if (!dragging || state.zones[id] !== null) {
         polygon.removeAttribute("points");
         return;
       }
@@ -89,7 +93,7 @@ export function createCardLayer(canvas: HTMLCanvasElement, stats: ReturnType<typ
     corners: (id: number) => [number, number][] | undefined,
   ) {
     root.style.height = `${canvas.getBoundingClientRect().height}px`;
-    const slot = state.field.find((c) => c?.id === marked);
+    const slot = slotCards(state, layout.zones).find((c) => c?.id === marked);
     if (!slot) marked = undefined;
     const group = slot ? groupFor(slot.id) : undefined;
     label.hidden = true;
@@ -102,7 +106,7 @@ export function createCardLayer(canvas: HTMLCanvasElement, stats: ReturnType<typ
   const drawZoom = createZoom(root, canvas, stats);
   return {
     toggle(state: BoardState) {
-      const id = state.field.find((c) => c)?.id;
+      const id = slotCards(state, layout.zones).find((c) => c)?.id;
       marked = marked === id ? undefined : id;
     },
     drawMark,

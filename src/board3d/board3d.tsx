@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { cardsAt, primary, slotCards } from "./board-state";
 import "./board3d.css";
 import { useSound } from "../pack-opening/sound/sound-port";
 import { type BoardOptions, createBoardStage } from "./board-stage";
 
-export function Board3d({ board, cards, shadows, foil, imageUrl, gallery }: BoardOptions) {
+export function Board3d({ board, setup, cards, shadows, foil, imageUrl, gallery }: BoardOptions) {
   const [inspecting, setInspecting] = useState(false);
   const sound = useSound();
   const badge = useRef<HTMLSpanElement>(null);
@@ -16,19 +17,35 @@ export function Board3d({ board, cards, shadows, foil, imageUrl, gallery }: Boar
     const other = otherBadge.current;
     if (!root || !own || !other) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const labels = {
+      self: new Map<string, HTMLSpanElement>(),
+      opponent: new Map<string, HTMLSpanElement>(),
+    };
+    function badgeFor(seat: "self" | "opponent", id: string) {
+      const map = labels[seat];
+      const existing = map.get(id);
+      if (existing) return existing;
+      const template = seat === "self" ? own : other;
+      if (!template) throw new Error("枚数の札がありません");
+      const label = map.size ? (template.cloneNode(false) as HTMLSpanElement) : template;
+      if (label !== template) template.after(label);
+      map.set(id, label);
+      return label;
+    }
     const canvas = document.createElement("canvas");
     canvas.style.cssText =
       "display:block;width:100%;flex:1;min-height:0;-webkit-touch-callout:none;user-select:none";
     root.append(canvas);
     const current = createBoardStage(
       canvas,
-      { board, cards, shadows, foil, imageUrl, gallery },
+      { board, setup, cards, shadows, foil, imageUrl, gallery },
       {
         reduced: () => motion.matches,
         sound: (name) => sound.play(name),
         unlock: () => sound.unlockFromGesture(),
-        badge(opponent, x, y, bounds) {
-          const label = opponent ? other : own;
+        badge(seat, id, x, y, bounds) {
+          const label = badgeFor(seat, id);
+          label.style.filter = root.dataset.inspect === undefined ? "" : "brightness(38%)";
           const covered =
             bounds &&
             x + label.offsetWidth / 2 >= ((1 + bounds.min.x) * canvas.clientWidth) / 2 &&
@@ -44,17 +61,35 @@ export function Board3d({ board, cards, shadows, foil, imageUrl, gallery }: Boar
           else root.dataset.inspect = String(id);
           setInspecting(id !== undefined);
         },
-        state(state, opponent, count) {
-          own.textContent = String(count ?? state.deck.length);
-          other.textContent = String(opponent.deck.length);
-          root.dataset.opponentDeck = String(opponent.deck.length);
+        state(state, opponent, layout, count) {
+          const self = layout.zones,
+            otherZones = layout.opponent.zones;
+          const main = primary(self, "stack").id;
+          self
+            .filter((z) => z.kind === "stack")
+            .forEach((z) => {
+              badgeFor("self", z.id).textContent = String(
+                (z.id === main ? count : undefined) ?? cardsAt(state, z.id).length,
+              );
+            });
+          otherZones
+            .filter((z) => z.kind === "stack")
+            .forEach((z) => {
+              badgeFor("opponent", z.id).textContent = String(cardsAt(opponent, z.id).length);
+            });
+          root.dataset.zones = JSON.stringify({ self: state.zones, opponent: opponent.zones });
+          root.dataset.opponentDeck = String(
+            cardsAt(opponent, primary(otherZones, "stack").id).length,
+          );
           root.dataset.opponentHand = String(opponent.hand.length);
-          root.dataset.opponentDiscard = String(opponent.discard.length);
-          root.dataset.opponentField = JSON.stringify(opponent.field);
-          root.dataset.deck = String(state.deck.length);
+          root.dataset.opponentDiscard = String(
+            cardsAt(opponent, primary(otherZones, "pile").id).length,
+          );
+          root.dataset.opponentField = JSON.stringify(slotCards(opponent, otherZones));
+          root.dataset.deck = String(cardsAt(state, main).length);
           root.dataset.hand = String(state.hand.length);
-          root.dataset.discard = String(state.discard.length);
-          root.dataset.field = JSON.stringify(state.field);
+          root.dataset.discard = String(cardsAt(state, primary(self, "pile").id).length);
+          root.dataset.field = JSON.stringify(slotCards(state, self));
         },
         settled(value) {
           if (root.dataset.settled !== String(value)) root.dataset.settled = String(value);
@@ -69,9 +104,16 @@ export function Board3d({ board, cards, shadows, foil, imageUrl, gallery }: Boar
       current.dispose();
       setInspecting(false);
       canvas.remove();
+      for (const map of Object.values(labels))
+        Array.from(map.values())
+          .slice(1)
+          .forEach((label) => {
+            label.remove();
+          });
       for (const key of [
         "inspect",
         "ready",
+        "zones",
         "settled",
         "hand",
         "deck",
@@ -85,7 +127,7 @@ export function Board3d({ board, cards, shadows, foil, imageUrl, gallery }: Boar
         delete root.dataset[key];
       stage.current = null;
     };
-  }, [board, cards, shadows, foil, imageUrl, sound, gallery]);
+  }, [board, setup, cards, shadows, foil, imageUrl, sound, gallery]);
   return (
     <div
       ref={host}

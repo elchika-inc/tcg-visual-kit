@@ -1,11 +1,19 @@
 import { expect, test } from "bun:test";
-import { flip, initialBoard, initialOpponent } from "../board-state";
+import { boardLayout as testLayout } from "../board-layout";
+import { flip, sampleSetup, slotCards } from "../board-state";
 import { cutAt, visibleCardFor } from "./screen-overlay";
 import { createScreenLayer } from "./screen-overlay-layer";
 import { streaksAt } from "./streaks";
 
 const frame = { width: 1100, height: 900 };
 const at = (t: number) => streaksAt(t, frame);
+
+const layout = testLayout(1),
+  def = layout.def,
+  zones = layout.zones,
+  otherZones = layout.opponent.zones;
+const initialBoard = () => sampleSetup(def, "self");
+const initialOpponent = () => sampleSetup(def, "opponent");
 
 test("暗幕の開始・停止・終了 → 不透明度が単調に増減する", () => {
   expect([0, 0.15, 0.7, 1].map((t) => at(t).shade)).toEqual([0, 0.44, 0.44, 0]);
@@ -105,18 +113,18 @@ test("走る線の開始前・0.98秒以降・不正な時刻や寸法 → 表�
 });
 
 test("走る線で裏向き・相手の手札 → 絵も題も表示せず、読み込み待ちだけ時計を進める", () => {
-  const self = flip(initialBoard(), 0);
+  const self = flip(initialBoard(), zones, 0);
   const opponent = initialOpponent();
   const layer = createScreenLayer((node) => node);
   const labels: unknown[] = [];
   for (const id of [
     0,
     ...opponent.hand,
-    ...opponent.field.flatMap((c) => (c?.back ? [c.id] : [])),
+    ...slotCards(opponent, otherZones).flatMap((c) => (c?.back ? [c.id] : [])),
     ...self.hand,
   ]) {
     layer.cut(id, "走る線", 0, (i) =>
-      visibleCardFor<HTMLImageElement>(i, self, opponent, undefined),
+      visibleCardFor<HTMLImageElement>(i, self, opponent, undefined, layout),
     );
     layer.draw(frame as DOMRect, labels, () => undefined);
     expect(layer.active).toBe(self.hand.includes(id));

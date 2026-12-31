@@ -3,6 +3,7 @@ import { Euler, PerspectiveCamera, Vector3 } from "three";
 import { defaultBoard, tableSize, validateBoard, zonesOf } from "./board-def";
 import { inside } from "./board-input";
 import { boardLayout, cardHeight, opponentHand, viewDistance, viewTargetZ } from "./board-layout";
+import { primary } from "./board-state";
 import { labelPoint } from "./mat";
 import { cameraRig } from "./staging/camera-rig";
 import { slotCorners } from "./staging/card-overlay";
@@ -39,7 +40,7 @@ for (const [aspect, width, slotWidth, xs] of [
         ["山札", deckX, deckZ],
         ["捨て札", pileX, deckZ],
       ];
-      const zones = [...side.field, side.deck, side.discard];
+      const zones = side.zones;
       expect(zones.map((s) => [s.label, s.x, s.z])).toEqual(expected);
       expect(zonesOf(defaultBoard(aspect), seat).map((s) => [s.label, s.x, s.z])).toEqual(expected);
       for (const s of zones) {
@@ -59,11 +60,11 @@ test("枠の寸法と判定と四隅", () => {
   Object.assign(at(def.self, 5), { x: 0, width: 2, height: 1 });
   Object.assign(at(def.self, 0), { x: 1, z: 2, width: 4, height: 2, labelAt: "beside" });
   const l = boardLayout(1, def);
-  expect(l.deck).toMatchObject({ x: 0, width: 2, height: 1 });
-  expect(labelPoint(l.deck, l.centerZ).x).toBeCloseTo(1.68);
-  expect(inside(new Vector3(0.99, 0, 1.26), l.deck)).toBe(true);
-  expect(inside(new Vector3(1.01, 0, 1.26), l.deck)).toBe(false);
-  expect(inside(new Vector3(0, 0, 1.8), l.deck)).toBe(false);
+  expect(primary(l.zones, "stack")).toMatchObject({ x: 0, width: 2, height: 1 });
+  expect(labelPoint(primary(l.zones, "stack"), l.centerZ).x).toBeCloseTo(1.68);
+  expect(inside(new Vector3(0.99, 0, 1.26), primary(l.zones, "stack"))).toBe(true);
+  expect(inside(new Vector3(1.01, 0, 1.26), primary(l.zones, "stack"))).toBe(false);
+  expect(inside(new Vector3(0, 0, 1.8), primary(l.zones, "stack"))).toBe(false);
   expect(slotCorners(l, 0)).toEqual([
     { x: -1, z: 1 },
     { x: 3, z: 1 },
@@ -73,8 +74,10 @@ test("枠の寸法と判定と四隅", () => {
 });
 test("不正な定義と縦横比による列の変更を拒む", () => {
   const def = defaultBoard(1);
-  for (const index of [0, 5, 6])
-    expect(() => validateBoard({ ...def, self: def.self.filter((_, i) => i !== index) })).toThrow();
+  for (const kind of ["slot", "stack", "pile"])
+    expect(() =>
+      validateBoard({ ...def, self: def.self.filter((z) => z.kind !== kind) }),
+    ).toThrow();
   expect(() => validateBoard({ ...def, slotWidth: 0 })).toThrow();
   expect(() => validateBoard({ ...def, opponent: [...def.self, at(def.self, 0)] })).toThrow(/重複/);
   const next = defaultBoard(0.5);
