@@ -10,12 +10,14 @@ import {
   findShine,
   findStone,
   frameShapeIndex,
+  frameShapes,
   frames,
   frameTier,
   frameWeights,
   gemSettings,
   interpolate,
   materials,
+  ringSettings,
   shines,
   stones,
 } from "./materials";
@@ -85,6 +87,7 @@ const a = {
   gold: 0,
   silver: 0,
   sparkle: 0,
+  rings: 0,
   strength: 0,
   bend: 0,
   band: 0,
@@ -112,6 +115,7 @@ const b = {
   gold: 1,
   silver: 1,
   sparkle: 1,
+  rings: 1,
   strength: 1,
   bend: 1,
   band: 1,
@@ -142,6 +146,7 @@ test("補間率が半分 → 全項目が中間値になる", () => {
     shards: 0,
     chrome: 0,
     goldFrame: 0.5,
+    foilFrame: 0,
     wood: 0,
     marble: 0,
     neon: 0,
@@ -156,6 +161,7 @@ test("補間率が半分 → 全項目が中間値になる", () => {
     gold: 0.5,
     silver: 0.5,
     sparkle: 0.5,
+    rings: 0.5,
     strength: 0.5,
     bend: 0.5,
     band: 0.5,
@@ -273,7 +279,7 @@ test("補間中に段を切り替える → 重みは非負で合計は1以下",
   }
 });
 
-test("枠の一覧 → なしを先頭に11種類が並び、未知の名前はなしになる", () => {
+test("枠の一覧 → なしを先頭に12種類が並び、未知の名前はなしになる", () => {
   expect(frames).toEqual([
     "なし",
     "紙",
@@ -281,6 +287,7 @@ test("枠の一覧 → なしを先頭に11種類が並び、未知の名前は�
     "割れた箔",
     "クロム",
     "金",
+    "虹の箔",
     "木",
     "大理石",
     "ネオン",
@@ -291,7 +298,7 @@ test("枠の一覧 → なしを先頭に11種類が並び、未知の名前は�
   frames.forEach((name, index) => {
     expect(findFrame(name)).toBe(name);
     expect(Object.values(frameWeights(name))).toEqual(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => Number(i === index)),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => Number(i === index)),
     );
   });
 });
@@ -318,9 +325,9 @@ test("アーチから唐草へ半分切り替える → 両方の重みが半分
   expect(m.vine).toBe(0.5);
 });
 
-test("枠の窓 → 紙から金は段0〜4、追加枠・なしには段がない", () => {
+test("枠の窓 → 紙から虹の箔は段0〜5、追加枠・なしには段がない", () => {
   frames.forEach((frame, index) => {
-    expect(frameTier(frameWeights(frame))).toBe(index <= 5 ? index - 1 : -1);
+    expect(frameTier(frameWeights(frame))).toBe(index <= 6 ? index - 1 : -1);
   });
 });
 test("紙・なしから金へ補間 → 窓は最も重い枠に従い、重みがすべて0なら段がない", () => {
@@ -351,4 +358,43 @@ test("金の面取りから木へ → 金の重みが残る間だけ面取りに
 });
 test("形を変更 → 途中の番号を使わない", () => {
   expect(interpolate(a, { ...b, frameShape: frameShapeIndex("銘板") }, 0.5).frameShape).toBe(3);
+});
+
+test("形の一覧 → 素材に合わせるから二重の細線まで順に並ぶ", () => {
+  expect(frameShapes).toEqual([
+    "素材に合わせる",
+    "細い縁",
+    "太い縁",
+    "面取り",
+    "銘板",
+    "石座",
+    "二重の細線",
+  ]);
+  expect(frameShapeIndex("二重の細線")).toBe(5);
+});
+
+test("虹の箔で素材に合わせる → 二重の細線になる", () => {
+  expect(
+    frameTier({ ...frameWeights("虹の箔"), frameShape: frameShapeIndex("素材に合わせる") }),
+  ).toBe(5);
+});
+
+test("虹の箔に石座、紙に二重の細線 → 選んだ形が優先される", () => {
+  expect(frameTier({ ...frameWeights("虹の箔"), frameShape: frameShapeIndex("石座") })).toBe(4);
+  expect(frameTier({ ...frameWeights("紙"), frameShape: frameShapeIndex("二重の細線") })).toBe(5);
+});
+
+test("金から虹の箔へ補間 → 半分を超えると石座から二重の細線になる", () => {
+  const foil = { ...b, ...frameWeights("虹の箔") };
+  for (const ratio of [0.25, 0.5, 0.75]) {
+    const next = interpolate(b, foil, ratio);
+    expect(next.foilFrame).toBe(ratio);
+    expect(frameTier(next)).toBe(ratio <= 0.5 ? 4 : 5);
+  }
+});
+
+test("輪の光 → 省略と切は0、入は1になる", () => {
+  expect(ringSettings({})).toEqual({ rings: 0 });
+  expect(ringSettings({ rings: false })).toEqual({ rings: 0 });
+  expect(ringSettings({ rings: true })).toEqual({ rings: 1 });
 });

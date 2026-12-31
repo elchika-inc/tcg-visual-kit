@@ -9,7 +9,6 @@ test("初期化とリセット → すべての項目が最初の値になる", 
     frameShape: "素材に合わせる",
     stone: "ルビー",
     cut: "ラウンド",
-    rim: "なし",
     filter: "なし",
     hue: 0,
     art: "sr",
@@ -17,6 +16,7 @@ test("初期化とリセット → すべての項目が最初の値になる", 
     apply: "overlay",
     tint: "虹",
     sparkle: false,
+    rings: false,
     strength: 0.8,
     bend: true,
     backdrop: "dark",
@@ -106,4 +106,10 @@ test("形の初期値と未知の値 → 素材に合わせる", () => {
   const state = changeSetting(initialState(), "frameShape", "石座");
   expect(changeSetting(state, "frame", "木").frameShape).toBe("石座");
   expect(changeSetting(state, "frameShape", "未知" as never)).toEqual(initialState());
+});
+
+test("初期化 → 輪の光は切で、独立した縁の設定はない", () => {
+  const state = initialState();
+  expect(state.rings).toBe(false);
+  expect(state).not.toHaveProperty("rim");
 });

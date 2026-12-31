@@ -19,7 +19,6 @@ import {
   shines,
   stones,
 } from "./materials";
-import { type Rim, rims } from "./rim";
 import { connectCase } from "./simulator-case";
 import { changeSetting, floaterTypes, initialState, type SimulatorState } from "./simulator-state";
 import "./simulator.css";
@@ -158,7 +157,6 @@ function Simulator({
       | "cut"
       | "frame"
       | "frameShape"
-      | "rim"
       | "art"
       | "apply"
       | "shine"
@@ -202,7 +200,7 @@ function Simulator({
       </div>
     );
   }
-  function toggle(key: "sparkle" | "bend" | "cased", label: string) {
+  function toggle(key: "sparkle" | "rings" | "bend" | "cased", label: string) {
     return (
       <label className="shine-toggle">
         <span>{label}</span>
@@ -220,7 +218,6 @@ function Simulator({
     <div
       className="shine-simulator"
       ref={root}
-      data-rim={state.rim}
       data-stone={state.stone}
       data-cut={state.cut}
       data-frame={state.frame}
@@ -231,6 +228,7 @@ function Simulator({
       data-apply={state.apply}
       data-tint={state.tint}
       data-sparkle={state.sparkle}
+      data-rings={state.rings}
       data-strength={state.strength}
       data-filter={state.filter}
       data-hue={state.hue}
@@ -287,11 +285,6 @@ function Simulator({
             "石のカット",
             cuts.map((name) => [name, name]),
           )}
-          {choices(
-            "rim",
-            "縁の箔",
-            rims.map((name) => [name, name]),
-          )}
         </fieldset>
         {choices(
           "shine",
@@ -308,6 +301,7 @@ function Simulator({
           ["銀", "銀"],
         ])}
         {toggle("sparkle", "きらめき")}
+        {toggle("rings", "輪の光")}
         <label className="shine-range">
           強さ
           <input
@@ -414,17 +408,16 @@ type SampleArgs = Pick<Args, "fixedTime" | "reducedMotion">;
 function CardSample({
   frame = "なし",
   frameShape,
-  rim = "なし",
   fixedTime,
   reducedMotion,
-}: SampleArgs & { frame?: Frame; frameShape?: FrameShape; rim?: Rim }) {
+}: SampleArgs & { frame?: Frame; frameShape?: FrameShape }) {
   const host = useRef<HTMLDivElement>(null);
   const preference = usePrefersReducedMotion();
   const reduced = reducedMotion ?? preference;
   useEffect(() => {
     if (!host.current) return;
     const card = createMaterialCard(
-      { ...initialState(), frame, frameShape: frameShape ?? frameShapes[0], rim },
+      { ...initialState(), frame, frameShape: frameShape ?? frameShapes[0] },
       reduced,
       {
         urls: samples,
@@ -432,13 +425,13 @@ function CardSample({
       },
     );
     return createStage(host.current, card, reduced, fixedTime);
-  }, [frame, frameShape, rim, reduced, fixedTime]);
+  }, [frame, frameShape, reduced, fixedTime]);
   return (
     <figure>
       <div ref={host} />
       <figcaption>
         {frameShape && `${frameShape} / `}
-        {frame === "なし" ? rim : frame}
+        {frame}
       </figcaption>
     </figure>
   );
@@ -470,20 +463,8 @@ export const ShapeSamples: StoryObj<SampleArgs & { shape: number }> = {
   parameters: { controls: { include: ["形", "時刻を固定（秒）", "動きを減らす"] } },
   render: ({ shape, ...args }) => (
     <div className="frame-details">
-      {frames.slice(1, 6).map((frame) => (
+      {frames.slice(1, 7).map((frame) => (
         <CardSample key={frame} frame={frame} frameShape={shapes[shape]} {...args} />
-      ))}
-    </div>
-  ),
-};
-
-export const RimSamples: StoryObj<SampleArgs> = {
-  name: "縁の箔の一覧",
-  parameters: { controls: { include: ["時刻を固定（秒）", "動きを減らす"] } },
-  render: (args) => (
-    <div className="frame-details rim-samples">
-      {rims.map((rim) => (
-        <CardSample key={rim} rim={rim} {...args} />
       ))}
     </div>
   ),

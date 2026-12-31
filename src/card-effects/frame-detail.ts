@@ -1,9 +1,12 @@
+export const doubleLine = { outer: 0.5, gap: 0.3, inner: 0.3, outline: 0.18 } as const;
+const { outer, gap, inner, outline } = doubleLine;
+
 // 座標と距離は mm。原点はカード中央、上が +Y。色は線形 RGB で合成する。
 export const frameDetailShader = `
  uniform int tier;
  uniform bool reducedMotion;
  const vec2 halfCard=vec2(31.5,44.);
- const float widths[5]=float[5](1.9,2.3,2.6,3.2,3.7);
+ const float widths[6]=float[6](1.9,2.3,2.6,3.2,3.7,${outer + gap + inner + outline});
 
  float roundedBox(vec2 q,float radius){
    q+=radius;
@@ -13,6 +16,7 @@ export const frameDetailShader = `
  // 窓内が負。切り抜き、彫り、落ち影は同じ輪郭を参照する。
  float windowDistance(vec2 p){
    vec2 corner=abs(p)-halfCard+widths[tier];
+   if(tier==5) return roundedBox(corner,1.72);
    if(tier<2) return roundedBox(corner,tier==0 ? 1.3 : .8);
    float w=max(corner.x,corner.y);
    if(tier<4) w=max(w,(corner.x+corner.y+(tier==2 ? 3. : 6.))*.707107);
@@ -28,6 +32,7 @@ export const frameDetailShader = `
  }
 
  float groove(float w){
+   if(tier==5) return 1.;
    return tier==3 ? abs(w-1.4)-.6 : abs(w-1.2)-.425;
  }
 
@@ -37,6 +42,7 @@ export const frameDetailShader = `
  }
 
  float relief(vec2 p,float e,float w){
+   if(tier==5) return 0.;
    float bevel=.45+.1*float(tier-2);
    float h=.28*smoothstep(0.,bevel,min(e,w));
    if(tier<3) return h;
@@ -229,7 +235,7 @@ export const frameDetailShader = `
    if(tier==2) base=mix(base,vec3(.012),coverage(roundedBox(abs(q)-vec2(halfSpan+.78,.66),.24),px));
    q.x-=clamp(floor((q.x+halfSpan)/1.56+.5)*1.56-halfSpan,-halfSpan,halfSpan);
    float d=(abs(q.x)+abs(q.y)-(tier>=3 ? .55 : .4))*.707107;
-   float opacity=dot(frameWeights,vec4(1.))+goldFrame;
+   float opacity=dot(frameWeights,vec4(1.))+goldFrame+foilFrame;
    vec3 ink=tier<2 ? mix(frameColor(vec3(42.,38.,34.)),vec3(.95),(frameWeights.w+goldFrame)/opacity) : vec3(.95);
    if(tier>=3){
      base*=1.-.86*coverage(d-.14,px);
@@ -238,13 +244,27 @@ export const frameDetailShader = `
    return mix(base,ink,coverage(d,px));
  }
 
+ vec3 foilSurface(vec2 p,vec2 light){
+   float v=dot(p,vec2(.016,.011))+dot(light,vec2(.85,.24));
+   vec3 rainbow=.5+.5*cos(tau*(v+light.y*.35+vec3(0.,.333,.667)));
+   float glint=exp(-520.*(v-.19)*(v-.19));
+   return .17+.51*rainbow+.08*stripe(tau*42.*v)+.95*glint;
+ }
+
  vec3 detailedFrame(vec3 art,vec2 p,float e,vec2 light,float opacity){
    float px=max(fwidth(p.x),fwidth(p.y));
+   float aa=.5*fwidth(e);
+   const vec3 ends=vec3(${outer},${outer + gap},${outer + gap + inner});
+   vec3 lines=smoothstep(ends-aa,ends+aa,vec3(e));
+   float metal=1.-lines.x+lines.y-lines.z;
+   // 縞の微分は、画素ごとに処理が分かれる前に求める。
+   vec3 foil=vec3(0.);
+   if(foilFrame>0.) foil=foilSurface(p,light);
    if(e>13.) return art;
    float w=windowDistance(p);
    if(w< -4.) return art;
    vec3 picture=art;
-   if(tier>0 && w<px){
+   if(tier>0 && tier<5 && w<px){
      float offset=.4+.36*float(tier-1);
      float shifted=windowDistance(p+offset*(vec2(-1.,1.)+.46*light));
      picture*=1.-.56*smoothstep(-offset,offset,shifted);
@@ -265,9 +285,12 @@ export const frameDetailShader = `
        if(frameWeights.w>0.) rim+=frameWeights.w*enamelMetal(p,w,dir,shine,false,px);
        if(goldFrame>0.) rim+=goldFrame*enamelMetal(p,w,dir,shine,true,px);
      }
+     rim+=foilFrame*foil;
      rim/=opacity;
      if(tier==4) rim=setStone(rim,p,dir,light,px);
-     rim=marks(rim,p,px)*opacity;
+     if(tier==5) rim=mix(vec3(.009,.011,.022),rim,metal);
+     else rim=marks(rim,p,px);
+     rim*=opacity;
    }
    return art*(1.-opacity)+mix(picture*opacity,rim,coverage(-w,px));
  }
