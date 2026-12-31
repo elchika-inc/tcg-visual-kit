@@ -1,17 +1,16 @@
 import * as THREE from "three";
 import type { Layout } from "./board-layout";
 
-export function createMat({
-  width,
-  depth,
-  centerZ,
-  opponent,
-  deck,
-  discard,
-  field,
-  slotWidth,
-  slotHeight,
-}: Layout) {
+export function labelPoint({ x, z, width, height, labelAt }: Layout["deck"], centerZ: number) {
+  if (labelAt === "toward-center")
+    return { x, z: z + (z < centerZ ? height / 2 + 0.36 : -height / 2 - 0.13) };
+  return {
+    x: x === 0 ? width / 2 + 0.68 : Math.sign(x) * (Math.abs(x) - width / 2 - 0.68),
+    z: z + 0.1,
+  };
+}
+
+export function createMat({ width, depth, centerZ, opponent, deck, discard, field }: Layout) {
   const canvas = document.createElement("canvas");
   canvas.width = width * 256;
   canvas.height = depth * 256;
@@ -49,7 +48,7 @@ export function createMat({
   ctx.fill();
   ctx.font = "bold 80px sans-serif";
   ctx.textAlign = "center";
-  for (const { label, x, z } of [
+  for (const zone of [
     ...field,
     deck,
     discard,
@@ -57,6 +56,7 @@ export function createMat({
     opponent.deck,
     opponent.discard,
   ]) {
+    const { label, x, z, width: slotWidth, height: slotHeight } = zone;
     ctx.fillStyle = "#bcaaff27";
     ctx.beginPath();
     ctx.roundRect(x - slotWidth / 2, z - slotHeight / 2, slotWidth, slotHeight, 0.08);
@@ -64,13 +64,10 @@ export function createMat({
     ctx.setLineDash([0.065, 0.045]);
     ctx.stroke();
     ctx.fillStyle = "#ede5ff";
-    const isField = label === "場";
-    const labelZ = isField
-      ? z + (z < centerZ ? slotHeight / 2 + 0.36 : -slotHeight / 2 - 0.13)
-      : z + 0.1;
+    if (!label) continue;
+    const { x: labelX, z: labelZ } = labelPoint(zone, centerZ);
     ctx.save();
     ctx.scale(1 / 256, 1 / 256);
-    const labelX = isField ? x : Math.sign(x) * (Math.abs(x) - slotWidth / 2 - 0.68);
     ctx.fillText(label, labelX * 256, labelZ * 256);
     ctx.restore();
   }

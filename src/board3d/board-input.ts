@@ -25,9 +25,9 @@ type InputOptions = {
   inspect: (id: number | undefined) => void;
 };
 
-function inside(point: THREE.Vector3, zone: Layout["deck"], { slotWidth, slotHeight }: Layout) {
+export function inside(point: THREE.Vector3, zone: Layout["deck"]) {
   return (
-    Math.abs(point.x - zone.x) <= slotWidth / 2 && Math.abs(point.z - zone.z) <= slotHeight / 2
+    Math.abs(point.x - zone.x) <= zone.width / 2 && Math.abs(point.z - zone.z) <= zone.height / 2
   );
 }
 
@@ -177,7 +177,7 @@ export function bindInput(
     drop(state, id, e, dx, dy);
   }
   function hitsDiscard(point: THREE.Vector3 | null) {
-    if (point && inside(point, options.layout().discard, options.layout())) return true;
+    if (point && inside(point, options.layout().discard)) return true;
     // 斜めから見ると、束の上面が卓の区画からはみ出す。
     const top = options.discardTop();
     ray.layers.set(0);
@@ -192,7 +192,7 @@ export function bindInput(
           play(
             state,
             id,
-            options.layout().field.findIndex((slot) => inside(point, slot, options.layout())),
+            options.layout().field.findIndex((slot) => inside(point, slot)),
           ),
           "pop",
         );
