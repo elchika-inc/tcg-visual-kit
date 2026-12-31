@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { type Dispatch, useEffect, useReducer, useRef, useState } from "react";
-import { cardTitle } from "../../../pack-opening/presentations/foil3d/story-art";
+import { cardName } from "../../../shared/card-face";
 import { Board3d } from "../../board3d";
 import { imageUrl } from "../../board3d.stories";
 import {
@@ -155,9 +155,9 @@ function ClockFace({ s, send }: Props) {
 function Info({ n }: { n: number }) {
   return (
     <div className="info">
-      <img src={art(n)} alt={cardTitle} />
+      <img src={art(n)} alt={cardName} />
       <div>
-        <strong>{cardTitle}</strong>
+        <strong>{cardName}</strong>
         <p>
           <Swords />
           攻撃 <b>1800</b>
@@ -183,7 +183,7 @@ function Rail({ s, send }: Props) {
       {visible(s, "詳細") && (
         <section className="plate detail">
           <div className="band">
-            <strong>{cardTitle}</strong>
+            <strong>{cardName}</strong>
             <button
               type="button"
               aria-label="留める"
@@ -282,7 +282,7 @@ function Field({ s, send }: Props) {
             <div key={n}>
               {s.occupied.includes(n) ? (
                 <>
-                  <img src={art(3)} alt={cardTitle} />
+                  <img src={art(3)} alt={cardName} />
                   {visible(s, "番号") && s.chain.includes(n) && <b className="badge">{order}</b>}
                   {visible(s, "数値") && (
                     <div className="stats">
@@ -352,7 +352,7 @@ function Picker({ s, send }: Props) {
           >
             <kbd>{n}</kbd>
             <img src={art(n)} alt="" />
-            {cardTitle}
+            {cardName}
             <small>山札</small>
           </button>
         ))}
@@ -367,7 +367,7 @@ function Prompt({ s, send }: Props) {
   if (s.flow === "置き場")
     return (
       <div className="hint plate">
-        “天の稜線”を置く場所を選ぶ<small>空いている枠をクリック</small>
+        “{cardName}”を置く場所を選ぶ<small>空いている枠をクリック</small>
       </div>
     );
   const menu = s.flow === "操作";
@@ -375,7 +375,7 @@ function Prompt({ s, send }: Props) {
   return (
     <section className="prompt plate" key={s.flow}>
       <div className="band">
-        {menu ? cardTitle : "通常召喚に成功"}
+        {menu ? cardName : "通常召喚に成功"}
         {menu && (
           <button
             type="button"
@@ -387,7 +387,7 @@ function Prompt({ s, send }: Props) {
           </button>
         )}
       </div>
-      {!menu && <p>“天の稜線”の効果を使いますか？</p>}
+      {!menu && <p>“{cardName}”の効果を使いますか？</p>}
       {(!menu || !s.mini) &&
         (menu ? ["通常召喚", "裏側でセット"] : ["はい", "いいえ"]).map((label, i) => (
           <button type="button" key={label} onClick={() => send({ number: i + 1 })}>
@@ -444,7 +444,7 @@ function Hud() {
                 {s.chain.map((n, i) => (
                   <p key={n}>
                     <b className="badge">{s.chain.length - i}</b>
-                    {cardTitle}
+                    {cardName}
                   </p>
                 ))}
               </div>

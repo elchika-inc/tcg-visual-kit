@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cardTitle } from "../../pack-opening/presentations/foil3d/story-art";
+import { cardName } from "../../shared/card-face";
 import { flip, initialBoard, initialOpponent } from "../board-state";
 import {
   bannerAt,
@@ -98,7 +98,7 @@ test("自分の手札・両側の表向きの場 → 読み込み後だけ絵と
     expect(visibleCardFor(id, self, opponent, undefined)).toBeUndefined();
     expect(visibleCardFor(id, self, opponent, id.toString())).toEqual({
       image: id.toString(),
-      title: cardTitle,
+      title: cardName,
     });
   }
 });

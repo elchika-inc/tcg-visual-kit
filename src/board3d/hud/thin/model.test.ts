@@ -27,8 +27,8 @@ const first = update(empty, { number: 4 });
 const second = update({ ...first, flow: "置き場" }, { number: 1 });
 test("空の記録から召喚 → 追加順に字下げした行が並ぶ", () => {
   expect(second.log.map((e) => [e.id, e.text, e.chain])).toEqual([
-    [1, "枠 4 に天の稜線を通常召喚", true],
-    [2, "枠 1 に天の稜線を通常召喚", true],
+    [1, "枠 4 にサンプルカードを通常召喚", true],
+    [2, "枠 1 にサンプルカードを通常召喚", true],
   ]);
 });
 test("チェーンを追加 → 1から増え最新が先頭で解決後に空", () => {

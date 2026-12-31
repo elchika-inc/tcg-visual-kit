@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import type { palette } from "../pack-opening/presentations/foil3d/story-art";
+import type { CardRarity } from "../shared/card";
 import { type FoilLight, pointerToLight, STATIC_LIGHT } from "../shared/light";
 import { createBack, createBoardCard, createDeck } from "./board-card";
 import { bindInput } from "./board-input";
@@ -120,7 +120,6 @@ export interface Gallery {
   ) => void;
   play?: (action: Action) => void;
 }
-type CardRarity = keyof typeof palette;
 
 let live = 0;
 export function getLiveStageCount() {
@@ -1392,6 +1391,7 @@ function createTable(
       return input.inspected !== undefined;
     },
     ready() {
+      if (!back.map?.image) return false;
       for (const card of cards.values()) if (card.face.status !== "ready") return false;
       return true;
     },

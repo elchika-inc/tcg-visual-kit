@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo, useState } from "react";
-import { artwork, palette } from "../pack-opening/presentations/foil3d/story-art";
 import { NOOP_SOUND, SoundContext } from "../pack-opening/sound/sound-port";
 import { useSoundEngine } from "../pack-opening/sound/use-sound-engine";
+import { cardFront } from "../shared/card-face";
 import { type BoardOptions, getLiveStageCount } from "./board-stage";
 import { Board3d } from "./board3d";
 
-export const imageUrl: BoardOptions["imageUrl"] = (rarity) =>
-  artwork(rarity.toUpperCase(), palette[rarity], 880);
+export const imageUrl: BoardOptions["imageUrl"] = (rarity) => cardFront(rarity);
 export const defaults = { cards: true, shadows: true, foil: true };
 function Closed({ count }: { count: number }) {
   const [live, setLive] = useState<number>();

@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { CardRarity } from "../../shared/card";
+import { cardFront, cardName, palette } from "../../shared/card-face";
 import { usePrefersReducedMotion } from "../../shared/use-prefers-reduced-motion";
 import type { Point } from "../presentations/foil3d/cut";
-import { artwork, palette } from "../presentations/foil3d/story-art";
+import { artwork } from "../presentations/foil3d/story-art";
 import { createSoundEngine, type SoundEngine } from "../sound/sound-engine";
 import type { SoundName } from "../sound/sound-port";
 import type { SampleOptions } from "./sample-phases";
@@ -11,11 +13,11 @@ import { createSampleStage, type StageView, stageCounts } from "./sample-stage";
 const packUrl = artwork("星巡り", palette.sr, 1040);
 const cards = (["n", "r", "sr", "ur"] as const).map((rarity, i) => ({
   id: i + 1,
-  name: "天の稜線",
+  name: cardName,
   rarity,
 }));
-function imageUrl({ rarity }: { rarity: keyof typeof palette }) {
-  return artwork(rarity.toUpperCase(), palette[rarity], 880);
+function imageUrl({ rarity }: { rarity: CardRarity }) {
+  return cardFront(rarity);
 }
 
 export const rows = [

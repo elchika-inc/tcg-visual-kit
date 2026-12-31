@@ -1,5 +1,6 @@
 import * as T from "three";
-import { artwork, palette } from "../presentations/foil3d/story-art";
+import type { CardRarity } from "../../shared/card";
+import { cardFront } from "../../shared/card-face";
 import { label } from "./label";
 import { frame } from "./motion";
 
@@ -85,8 +86,8 @@ export function housing(count: number = rarities.length, card?: { name: string; 
   return group;
 }
 
-function card(rarity: keyof typeof palette) {
-  const map = new T.TextureLoader().load(artwork(rarity.toUpperCase(), palette[rarity], 880));
+function card(rarity: CardRarity) {
+  const map = new T.TextureLoader().load(cardFront(rarity));
   map.colorSpace = T.SRGBColorSpace;
   const outline = new T.Shape();
   const r = 0.08;

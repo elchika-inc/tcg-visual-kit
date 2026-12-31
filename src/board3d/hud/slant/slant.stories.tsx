@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowUpDown, Info, Layers, Menu, Volume2, VolumeX, X } from "lucide-react";
 import { type Dispatch, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
-import { artwork, cardTitle, palette } from "../../../pack-opening/presentations/foil3d/story-art";
+import { cardFront, cardName } from "../../../shared/card-face";
 import type { BoardOptions } from "../../board-stage";
 import { Board3d } from "../../board3d";
 import { type Action, cost, initial, playable, type State, update } from "./state";
 import "./slant.css";
 
-const imageUrl: BoardOptions["imageUrl"] = (r) => artwork(r.toUpperCase(), palette[r], 880);
+const imageUrl: BoardOptions["imageUrl"] = (r) => cardFront(r);
 const variants = ["r", "n", "ur", "sr"] as const;
 function art(id: number) {
   return imageUrl(variants[id % 4] ?? "n");
@@ -82,13 +82,13 @@ function Details({ id, s, send }: Panel & { id: number }) {
   const detail = (
     <section className="sl-detail" data-expanded={s.expanded}>
       <div className="sl-art">
-        <img src={art(id)} alt={cardTitle} />
+        <img src={art(id)} alt={cardName} />
       </div>
       <div className="sl-copy">
         <small>
           <span className="sl-plate">手札</span>キャラクター
         </small>
-        <h2>{cardTitle}</h2>
+        <h2>{cardName}</h2>
         <p>{["風", "水", "光", "星"][id % 4]} / 山の里 / 見習い</p>
         <dl>
           {Object.entries({ コスト: c, 攻撃: 2 + c, 防御: 6 - c }).map(([key, val]) => (
@@ -202,7 +202,7 @@ function Hand({ s, send, details }: Panel & { details: boolean }) {
             aria-pressed={s.selected === id}
             onClick={() => send(id)}
           >
-            <img src={art(id)} alt={cardTitle} />
+            <img src={art(id)} alt={cardName} />
             <b>{cost(id)}</b>
           </button>
         ))}
