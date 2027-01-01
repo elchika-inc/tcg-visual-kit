@@ -62,15 +62,16 @@
 
 - **R1 置き場**: `src` の下のファイルは、`src/<領域>/<層>/…` にある。例外は `src/architecture.test.ts` と、`src/<領域>/README.md`。領域は `board3d`・`card-effects`・`pack-opening`・`shared`、層は `domain`・`application`・`infrastructure`・`presentation`。
 - **R2 向き**: ファイルが相対 import する先（`.ts`・`.tsx`・`.css`）の層の順位は、自分の層の順位以下。領域をまたぐ import も同じ。
-- **R3 React と CSS**: domain と application は、`react`・`react-dom`（`react/…`・`react-dom/…` を含む）と、`.css` を import しない。
+- **R3 パッケージと CSS**: domain と application が import できるパッケージは `three` だけ（R4 の範囲で）。`react`・`react-dom` を含め、ほかのパッケージは import しない。`.css` も import しない。
 - **R4 three**: domain と application が `three` から import できるのは、次の名前と、型だけの import。`* as` の import と、`three/…` の下からの import はしない。
   - 計算の名前: `Vector2`・`Vector3`・`Vector4`・`Quaternion`・`Euler`・`Matrix3`・`Matrix4`・`MathUtils`・`CubicBezierCurve`・`Path`・`Shape`
 - **R5 DOM**: domain と application は、次の名前を使わない（コメントと文字列の中は数えない）。
-  - `window`・`document`・`navigator`・`HTMLElement`・`HTMLCanvasElement`・`AudioContext`・`requestAnimationFrame`・`matchMedia`・`localStorage`・`CanvasRenderingContext2D`・`OffscreenCanvas`・`PointerEvent`・`KeyboardEvent`・`ResizeObserver`・`performance`
+  - `window`・`document`・`navigator`・`AudioContext`・`requestAnimationFrame`・`cancelAnimationFrame`・`matchMedia`・`localStorage`・`CanvasRenderingContext2D`・`OffscreenCanvas`・`PointerEvent`・`KeyboardEvent`・`ResizeObserver`・`performance`・`devicePixelRatio`・`Image`・`ImageData`・`DOMRect`
+  - `HTML` で始まり `Element` で終わる名前（`HTMLElement`・`HTMLCanvasElement`・`HTMLImageElement` など）
 
 R2〜R5 は、テスト（`*.test.ts`）には当てない（P5）。見本は presentation にあるので、R2〜R5 に掛からない。
 
-R4 の一覧は、いま domain と application に置くファイルが実際に使っている名前（`Vector2`・`Vector3`・`Quaternion`・`Euler`・`MathUtils`・`CubicBezierCurve`・`Path`・`Shape`）に、同じ種類の `Vector4`・`Matrix3`・`Matrix4` を足した物。型だけで import している名前は `PerspectiveCamera`（`camera-rig.ts`・`effects.ts`・`motion.ts`）と `Vector3`（`strike.ts`）。
+R4 の一覧は、いま domain と application に置くファイルが実際に使っている名前（`Vector2`・`Vector3`・`Quaternion`・`MathUtils`・`CubicBezierCurve`・`Path`・`Shape`）に、同じ種類の `Euler`・`Vector4`・`Matrix3`・`Matrix4` を足した物。型だけで import している名前は `PerspectiveCamera`（`camera-rig.ts`・`effects.ts`・`motion.ts`）と `Vector3`（`strike.ts`）。
 
 ### 4.3 ファイルの分割（1 件だけ）
 
@@ -86,22 +87,22 @@ import を直す先:
 
 ### 4.4 ファイルの移動
 
-5 節の表のとおりに、172 ファイルを `git mv` で移す（`src/board3d/README.md` は動かさない。実際に動くのは 171）。移したあと、相対 import の行き先を新しい置き場に合わせて直す（`.css` の import を含む）。import の行のほかは、変えない（4.3 を除く）。
+5 節の表のとおりに、172 ファイルを `git mv` で移す（`src/board3d/README.md` は動かさない。実際に動くのは 171）。移したあと、相対 import の行き先を新しい置き場に合わせて直す（`.css` の import を含む）。そのあと `bunx biome check --write src` を流し、import の並び順と折り返しを整える（パスが長くなるので、import の文が 100 桁を超えて複数行に折り返される。レビューの試しでは 46 ファイルが直り、14 ファイルで行数が変わった）。import の文（`import`・`export … from` の、始まりから `;` まで）のほかは、変えない（4.3 を除く）。
 
-移動と import の直しは、表を読むスクリプトで機械的に行ってよい。スクリプトはリポに入れない。
+移動と import の直しは、表を読むスクリプトで機械的に行ってよい。スクリプトはリポに入れない。スクリプトがファイルを書く時は、UTF-8・BOM なし・改行は元のファイルのまま（LF）で書く。
 
 ### 4.5 向きを検査するテスト
 
 `src/architecture.test.ts` を足す。`bun:test` と `node:fs`・`node:path` だけを使う。
 
 - 検査の本体は、`ファイルのパス → 中身` の対応を受けて、違反の一覧（決まりの番号・ファイル・相手）を返す関数にする。
-- **本物に当てる**: `src` の下の全ファイルを読み、違反が 0 件であることを確かめる。読んだファイルの数が 0 でないこと（`.ts`・`.tsx` が 150 以上）も確かめる。読めていないのに 0 件で通ることを防ぐ。
+- **本物に当てる**: `src` の下の `.ts`・`.tsx`・`.css`・`.md` を読み（ほかの拡張子は見ない。手元の `.DS_Store` などで落ちないようにする）、違反が 0 件であることを確かめる。空振りを防ぐために、読んだ `.ts`・`.tsx` が 150 以上、読み取れた相対 import が 400 本以上であることも確かめる。行き先のファイルが見つからない相対 import は、違反に数える。
 - **違反で落ちることを確かめる（決まりごとに 1 つ以上）**: 作り物の入力で、次のそれぞれが 1 件の違反になることを確かめる。
   - R1: `src/board3d/foo.ts`（層のフォルダが無い）、`src/board3d/misc/foo.ts`（層でない名前）
   - R2: domain のファイルが、同じ領域の infrastructure を import する。application のファイルが、別の領域の presentation を import する
-  - R3: domain のファイルが `react` を import する。application のファイルが `.css` を import する
+  - R3: domain のファイルが `react` を import する。domain のファイルが、ほかのパッケージ（作り物の名前）を import する。application のファイルが `.css` を import する
   - R4: domain のファイルが `three` から `Mesh` を import する。`import * as THREE from "three"` を書く
-  - R5: domain のファイルが `document` を使う
+  - R5: domain のファイルが `document` を使う。domain のファイルが `HTMLDivElement` を使う
 - **通ることを確かめる**: `import { type PerspectiveCamera, Vector3 } from "three"` を書いた domain のファイル、コメントの中に `document` と書いた domain のファイル、infrastructure を import する domain のテスト（`*.test.ts`）が、違反にならない。
 - 複数行に分かれた import（`import {` から `} from "…"` まで）と、`export … from "…"` も読む。
 
@@ -113,7 +114,7 @@ import を直す先:
 
 - `AGENTS.md` の Architecture の表: `src/board3d/`・`src/card-effects/`・`src/pack-opening/`・`src/shared/` の 4 行は残し、表の下に「それぞれの中は `domain`・`application`・`infrastructure`・`presentation` の 4 層。層の意味と向きの決まりは `design/spec.md` の決定 D9、検査は `src/architecture.test.ts`」と 1 行足す。`src/shared/` の行の中身を「カードの型、見本のカードの表と裏、光の計算、動きを減らす設定」にする。
 - `AGENTS.md` の「重要な設計原則」に 1 行足す: 「**層の向きを崩さない。** `src/<領域>/` の中は domain・application・infrastructure・presentation の 4 層。内側の層から外側の層を import しない（`bun run test` が検査する）。」
-- `README.md`: 「共通の型と光の計算は `src/shared/`」の文を、「共通の型と光の計算は `src/shared/domain/`」にする。その前の文「各ファイルの相対 import をたどってください。」の次に、「各領域の中は、計算だけの `domain`、進行の `application`、描く `infrastructure`、React と見本の `presentation` に分かれています。」を足す。
+- `README.md`: 「共通の型と光の計算は `src/shared/`」の文を、「共通の型と光の計算は `src/shared/domain/`」にする。同じ段落の「たとえば…使います。」の文の後ろに、「各領域の中は、計算だけの `domain`、進行の `application`、描く `infrastructure`、React と見本の `presentation` に分かれています。」を足す。
 - `design/spec.md`: 決定 D6 の `src/shared/card-face.ts` を `src/shared/domain/card-face.ts` にする。決定の表に D9 を足す: 「`src` の各領域の中は、domain・application・infrastructure・presentation の 4 層。内側の層は外側の層を import しない。domain と application は、React・CSS・DOM を使わず、three は計算の名前と型だけを使う。`src/architecture.test.ts` が検査する」。理由は「部品を移す時に、計算・進行・描画・見本を置き場で見分けるため。利用者が、領域の中を 4 層に分けると決めた」。
 - `src/board3d/README.md`: import の例の 4 行を、新しい置き場に合わせる（`../shared/domain/card-face`・`./domain/board-def`・`./domain/board-state`・`./presentation/board3d`）。
 - この計画書の 10 節に、実装の記録を書く。
@@ -340,7 +341,8 @@ import を直す先:
 - **domain に three の計算が残る。** 純粋な TypeScript だけの domain にはならない。three を使わない計算に書き直すのは、振る舞いを変える恐れがあるので、今回は入れない（P4）。
 - **受け取ったカメラを動かす `camera-rig.ts` が domain にある。** R4 の決まり（型だけの import は可）では通る。描く部品を作らないが、渡されたカメラの位置を書き換える。分けるにはファイルを割る必要があるので、今回はそのまま置く。
 - **application が薄い。** このリポは見た目の部品で、業務の手順にあたる物が少ない。application は 14 ファイル（テストを含む）。
-- **R5 は名前で探す。** 同じ名前の自前の変数（たとえば `performance` という引数）も違反に数える。いまの domain と application には、その名前を使うファイルは無い。
+- **R5 は名前で探す。** 同じ名前の自前の変数（たとえば `performance` という引数）も違反に数える。いまの domain と application には、その名前を使うファイルは無い。一覧に無い DOM の名前（`setTimeout` など）は、拾えない。
+- **domain と application の境目は、表で決める。** タップを受けて次の状態を返す関数を持つ `pack-opening/real-flow/motion.ts` や、`board3d/staging/table-scenes.ts` は domain に置いた。同じ性質の HUD の `state.ts` は application にある。どちらに置いても向きの決まりは通るので、今回は動かさない。
 - **領域をまたぐ import は、層の順位だけを見る。** どの領域がどの領域を使ってよいかは、決めない。
 - 選ばなかった案: 層を先に置き、その下に領域を並べる形（1 つの領域の物が 4 か所に散る）。領域の中を 2 層だけに分ける形（DDD の層として粗い）。どちらも、利用者が選ばなかった。
 - 選ばなかった案: lint の道具や依存関係の検査の道具を足す形。依存を足さずにテスト 1 本で足りる。
@@ -351,6 +353,7 @@ import を直す先:
 
 ### 8.1 始める前に測る（移す前の head で）
 
+- `bun run typecheck` と `bun run check` の終了コード（移す前から落ちていないかを切り分けるため。落ちていたら、進めずに報告する）。
 - `bun run test` の pass の数と fail の数（2027-01-01 の手元では、PR 40 の head で 641 pass・0 fail）。
 - `bun run build` のあと、`storybook-static/index.json` の `entries` から、`type` が `story` の物の `id`・`title`・`name` を取り、並べ替えて、作業場所の外のファイルに残す（手元では 25 件）。
 
@@ -360,11 +363,11 @@ import を直す先:
 2. テスト: fail が 0。pass の数が、8.1 の数に `src/architecture.test.ts` のテストの数を足した数と同じ。
 3. 見本: 8.1 と同じ取り方で取った `id`・`title`・`name` の一覧が、8.1 の一覧と 1 行も違わない。
 4. 置き場: `git ls-files src` の結果が、5 節の表の新しい置き場 171、`src/board3d/README.md`、`src/architecture.test.ts`、`src/pack-opening/presentation/sound/sound-context.ts` の 174 と同じ。
-5. 中身: 移した 171 ファイルのうち `sound-port.ts` を除く 170 について、移す前と後の中身を比べる。どちらも、相対 import の行き先を持つ行（`from "./…"`・`from "../…"`・`import "./…"`・`import "../…"` を含む行）を除き、残りの行を並べ替えて比べ、同じであること（import の並べ替えで行の順が変わることがあるので、並べ替えて比べる）。
+5. 中身: 移した 171 ファイルのうち `sound-port.ts` を除く 170 について、移す前と後の中身を比べる。どちらも、相対パスを持つ import の文（`import`・`export … from` の、始まりから `;` まで。複数行に折り返された文は、丸ごと）を除き、残りが同じであること。行ではなく文で除く（整形で import の文が折り返されるので、行で除くと不一致になる）。比べる前に、わざと中身を 1 行変えたファイルが不一致として出ることを確かめる。
 6. 分割: `sound-port.ts` と `sound-context.ts` の中身を合わせた物が、元の `sound-port.ts` の `SoundName`・`SoundPort`・`NOOP_SOUND`・`SoundContext`・`useSound` の定義と同じ。
 7. 検査が落ちること: domain のファイル 1 つ（たとえば `src/shared/domain/light.ts`）の先頭に、infrastructure を import する 1 行を一時的に足し、`bun test src/architecture.test.ts` が、そのファイルの名前を出して落ちることを確かめる。確かめたら、足した行を消し、`git status --short` が空であることを確かめる。
 8. 文書: `AGENTS.md`・`README.md`・`design/spec.md`・`src/board3d/README.md` に、4.7 の文が入っている。`design/spec.md` に `src/shared/card-face.ts` が残っていない。
-9. 変えたファイルの範囲: `git diff --name-status -M origin/main...HEAD` が、名前の変更 171、追加 2（`src/architecture.test.ts`・`sound-context.ts`）、変更（`.github/workflows/ci.yml`・`AGENTS.md`・`README.md`・`design/spec.md`・`src/board3d/README.md`・この計画書）だけ。`sound-port.ts` は、名前の変更か、削除と追加のどちらで出てもよい。
+9. 変えたファイルの範囲: `git diff --name-status -M origin/main...HEAD` が、名前の変更 171、追加 2（`src/architecture.test.ts`・`sound-context.ts`）、変更（`.github/workflows/ci.yml`・`AGENTS.md`・`README.md`・`design/spec.md`・`src/board3d/README.md`・この計画書）だけ。`sound-port.ts` と `board3d/card-mesh.ts`（8 行のうち 3 行が import で、名前の変更と見なされる境目にある）は、名前の変更か、削除と追加のどちらで出てもよい。
 10. PR を作ったあと: CI の「Typecheck & build」が通り、その記録に `bun run test` の段が出ている。
 
 ### 8.3 司令塔が別に確かめること
@@ -374,7 +377,24 @@ import を直す先:
 
 ## 9. レビューの記録
 
-（レビューのあとに書く）
+- 実行者・機能: Claude Code の Agent ツール（general-purpose の subagent。計画を書いたセッションとは別の文脈、読み取り専用）
+- 起動: Agent ツールで、計画書・作業コピー・Issue 41 を渡し、主張を実物で確かめるよう頼んだ（2027-01-01、1 回）
+- モデル・版: セッションの既定（指定なし）
+- 対象: コミット 96ba369（この計画書を足した直後。`src` は main と同じ）
+- 完了の根拠: レビュアーが import を読むスクリプトで表と向きを数え、作業コピーを別の場所へ clone して表のとおりに実際に移し、`bun run typecheck` 終了コード 0・`bun test` 639 pass・0 fail・`bun run build` 終了コード 0・見本 25 件・名前の変更 171 を測った
+- 切り替え: なし
+- 費用: 取得できない
+- flag: 1 件
+  - F1（4.4・8.2 の 5）: 移すと import のパスが長くなり `bun run check` が落ちる（54 errors）。`biome check --write` で直すと import の文 14 本が折り返され、「行」で除く比べ方では 170 件中 14 件が不一致になる。→ 修正。4.4 に整形の手順を足し、8.2 の 5 を「文で除く」に変えた
+- optional: 7 件
+  - O1（`Euler` は domain・application で使われていない）→ 修正。4.2 の文を直した
+  - O2（`card-mesh.ts` は名前の変更の境目）→ 修正。8.2 の 9 に足した
+  - O3（R5 の一覧が狭い・パッケージを `three` だけに）→ 修正。R3 と R5 を広げた
+  - O4（未追跡ファイルでの誤検出・import の読み取りの空振り）→ 修正。4.5 に足した
+  - O5（domain と application の境目が揃わないファイル）→ 受け入れ。向きの決まりは通り、表が正本。7 節に書いた
+  - O6（README に足す文の位置）→ 修正
+  - O7（Windows での書き出しと、移す前の check）→ 修正。4.4 と 8.1 に足した
+- 合っていた項目: 表の 172 行に漏れ・重なりなし、層ごとの数、R2〜R5 の違反 0 件（分割をした前提）、テスト 45 本と CSS 13 個の置き場、分割の import 先 9 ファイル、文書の 4 か所、PR 40 が表と向きに影響しないこと
 
 ## 10. 実装の記録
 
