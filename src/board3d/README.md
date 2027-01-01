@@ -5,7 +5,7 @@
 `defaultBoard(横幅 / 高さ)` の戻り値を写し、山札と捨て札を残して列を入れ替える。次の例は横長の寸法で固定する。
 
 ```ts
-import { type BoardDef, defaultBoard, row, validateBoard } from "./board-def";
+import { type BoardDef, defaultBoard, row, validateBoard } from "./domain/board-def";
 
 const def = defaultBoard(1.6);
 const board: BoardDef = {
@@ -39,10 +39,10 @@ validateBoard(board);
 `setup` を省くと `sampleSetup` が両席の手札と場を用意する。次の例は自分だけ最初に 1 枚多く引く。
 
 ```tsx
-import { cardFront } from "../shared/card-face";
-import { zonesOf } from "./board-def";
-import { type BoardSetup, draw, sampleSetup } from "./board-state";
-import { Board3d } from "./board3d";
+import { cardFront } from "../shared/domain/card-face";
+import { zonesOf } from "./domain/board-def";
+import { type BoardSetup, draw, sampleSetup } from "./domain/board-state";
+import { Board3d } from "./presentation/board3d";
 
 const setup: BoardSetup = (def, seat) => {
   const state = sampleSetup(def, seat);

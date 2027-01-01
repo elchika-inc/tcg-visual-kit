@@ -38,15 +38,18 @@
 | src/board3d/ | 盤面の動き、カメラ、HUD |
 | src/card-effects/ | カードの光り方、枠、奥行き |
 | src/pack-opening/ | パック開封の流れと効果音 |
-| src/shared/ | カードの型、光の計算、動きを減らす設定 |
+| src/shared/ | カードの型、見本のカードの表と裏、光の計算、動きを減らす設定 |
 | .storybook/ | 見本の並びと共通の CSS |
 | `design/spec.md` | 仕様。上書きで育てる。決定の表を持つ |
 | `.docs/plans/` | 設計と実装計画 |
+
+それぞれの中は `domain`・`application`・`infrastructure`・`presentation` の 4 層。層の意味と向きの決まりは `design/spec.md` の決定 D9、検査は `src/architecture.test.ts`
 
 ## 重要な設計原則（What NOT to Do）
 
 このリポは public にする前提で書く。private のあいだも、次を守る。
 
+- **層の向きを崩さない。** `src/<領域>/` の中は domain・application・infrastructure・presentation の 4 層。内側の層から外側の層を import しない（`bun run test` が検査する）。
 - **ほかの人の物を入れない。** ほかのサイト・ゲーム・商品のコード・シェーダー・画像・音・図柄・文言・配色を写さない。技法だけを言葉にして、自分のコードで作る。
 - **手本にした物の名前を書かない。** サイト・ゲーム・商品・作品・その作者の名前を、コード・コメント・文書・コミットの文言・Issue・PR に書かない。実在の商品に見える見た目（ロゴ・固有の枠・固有の用語）を作らない。
 - **private の物の名前と中身を書かない。** 元のリポを含む private のリポの名前・Issue や PR の番号・製品の事情（認証・課金・運用）・勤務先の情報を、コード・文書・コミットの文言・Issue・PR に書かない。元のリポは「元のリポ」と呼ぶ。
