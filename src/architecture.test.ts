@@ -20,15 +20,54 @@ function rank(file: string) {
   return areas.has(area) && name ? layers.indexOf(layer) : -1;
 }
 
-// コメントと文字列を一度に拾い、文字列の中の // などをコメントと混同しない。
-const literals =
-  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g;
-function parse(source: string) {
-  const paths: string[] = [];
-  const code = source.replace(literals, (token) => {
+// 文字列を番号に置き換え、テンプレートの埋め込み式はコードとして残す。
+function mask(source: string, paths: string[]) {
+  let cursor = 0;
+  function literal(value: string) {
+    return `"${paths.push(value) - 1}"`;
+  }
+  function template() {
+    const start = cursor;
+    let expressions = "";
+    const boundary = /\\[\s\S]|\$\{|`/g;
+    while (cursor < source.length) {
+      boundary.lastIndex = cursor;
+      const token = boundary.exec(source);
+      if (!token) break;
+      cursor = boundary.lastIndex;
+      if (token[0] === "`") return expressions || literal(source.slice(start, cursor - 1));
+      if (token[0] === "${") expressions += ` (${code(true)}) `;
+    }
+    return expressions;
+  }
+  function render(token: string): string {
+    if (token === "`") return template();
     if (token.startsWith("/")) return " ";
-    return `"${paths.push(token.slice(1, -1)) - 1}"`;
-  });
+    return token.length === 1 ? token : literal(token.slice(1, -1));
+  }
+  function code(embedded: boolean) {
+    const tokens = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[`{}]/g;
+    let result = "";
+    let depth = 0;
+    while (cursor < source.length) {
+      tokens.lastIndex = cursor;
+      const match = tokens.exec(source);
+      if (!match) return result + source.slice(cursor);
+      result += source.slice(cursor, match.index);
+      cursor = tokens.lastIndex;
+      const token = match[0];
+      if (token === "}" && embedded && depth === 0) break;
+      depth += Number(token === "{") - Number(token === "}");
+      result += render(token);
+    }
+    return result;
+  }
+  return code(false);
+}
+
+function parse(source: string, tsx: boolean) {
+  const paths: string[] = [];
+  const code = mask(source, paths);
   // 静的な import（副作用のみを含む）と再エクスポートを読む。
   const pattern =
     /\b(?:import|export)\s*(?:((?:type\s+)?(?:[\w$]+\s*,?\s*)?(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)?)\s*from\s*)?"(\d+)"/g;
@@ -36,6 +75,13 @@ function parse(source: string) {
     names: names.trim(),
     target: paths[Number(index)] ?? "",
   }));
+  for (const [, index] of code.matchAll(/\bimport\s*\(\s*"(\d+)"\s*[,)]/g)) {
+    imports.push({ names: "", target: paths[Number(index)] ?? "" });
+  }
+  // 自動 JSX ランタイムが挿入する依存も通常のパッケージと同じように扱う。
+  if (tsx && /<\/|\/>/.test(code)) {
+    imports.push({ names: "", target: "react/jsx-runtime" });
+  }
   const identifiers = code.match(/[a-zA-Z_$][\w$]*/g) ?? [];
   return { imports, identifiers };
 }
@@ -84,7 +130,7 @@ function inspect(files: Map<string, string>) {
       continue;
     }
     if (!/\.tsx?$/.test(file)) continue;
-    const { imports, identifiers } = parse(source);
+    const { imports, identifiers } = parse(source, file.endsWith(".tsx"));
     relativeCount += imports.filter(({ target }) => target.startsWith(".")).length;
     if (file.endsWith(".test.ts")) continue;
     violations.push(...dependencies(files, file, imports, identifiers));
@@ -145,6 +191,11 @@ function check(file: string, source: string) {
   ).violations;
 }
 const cases = [
+  ["R2", domain, 'await import("../infrastructure/view");'],
+  ["R3", domain, 'import("react");'],
+  ["R5", domain, `const text = \x60\${document.title}\x60;`],
+  ["R3", `${domain}x`, "export const View = () => <div />;"],
+
   ["R1", "src/board3d/foo.ts", ""],
   ["R1", "src/board3d/misc/foo.ts", ""],
   ["R2", domain, outward],
@@ -168,6 +219,8 @@ for (const [rule, file, source] of cases) {
 }
 test("計算と型、コメントと文字列、テストからの参照を許す", () => {
   expect(check(domain, 'import { type PerspectiveCamera, Vector3 } from "three";')).toEqual([]);
+  expect(check(`${domain}x`, "const values = new Set<string>();")).toEqual([]);
+  expect(check(domain, "const text = `document`;")).toEqual([]);
   expect(check(domain, '// document\nconst text="window"; /* HTMLDivElement */')).toEqual([]);
   expect(check("src/board3d/domain/foo.test.ts", outward)).toEqual([]);
 });
