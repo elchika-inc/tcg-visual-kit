@@ -360,6 +360,7 @@ function stopChoice(
   return (tour ? step?.hitStop : enabled) ? "あり" : "なし";
 }
 function Sheet({ stop, progress, hidePanel, current }: Args) {
+  const [visibleAction, setVisibleAction] = useState<Action>(actions[0] ?? "draw");
   const { engine } = useSoundEngine();
   const root = useRef<HTMLDivElement>(null);
   const [preset, setPreset] = useState<keyof typeof boardPresets>("既定");
@@ -910,93 +911,102 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
             </button>
           </div>
           <h3>動き</h3>
-          {actions.map((a) => (
-            <fieldset key={a}>
-              <legend>{labels[a]}</legend>
+          <Choice
+            name="action"
+            label="動作"
+            modes={actions.map((action) => labels[action])}
+            selected={labels[visibleAction]}
+            disabled={false}
+            onSelect={(label) => {
+              const action = actions.find((item) => labels[item] === label);
+              if (action !== undefined) setVisibleAction(action);
+            }}
+          />
+          <fieldset key={visibleAction}>
+            <legend>{labels[visibleAction]}</legend>
+            <Choice
+              name={`${visibleAction}-motion`}
+              label="型"
+              modes={[original, ...motions[visibleAction].map((m) => m.name)]}
+              selected={selected[visibleAction]}
+              disabled={current || !!tour}
+              onSelect={(n) => setChoices(choose(choices, visibleAction, n))}
+            />
+            <button
+              className="run"
+              type="button"
+              disabled={!!tour || closed || !!freeze || !available[visibleAction]}
+              onClick={() => gallery.play?.(visibleAction)}
+            >
+              再生
+            </button>
+            {cameraActions.some((action) => action === visibleAction) && (
               <Choice
-                name={`${a}-motion`}
-                label="型"
-                modes={[original, ...motions[a].map((m) => m.name)]}
-                selected={selected[a]}
-                disabled={current || !!tour}
-                onSelect={(n) => setChoices(choose(choices, a, n))}
+                name={`${visibleAction}-camera`}
+                label="カメラ"
+                modes={cameraModes}
+                selected={activeCameras[visibleAction] ?? "なし"}
+                disabled={!!tour || selected[visibleAction] === original}
+                onSelect={(mode) => setCameras((prev) => ({ ...prev, [visibleAction]: mode }))}
               />
-              <button
-                className="run"
-                type="button"
-                disabled={!!tour || closed || !!freeze || !available[a]}
-                onClick={() => gallery.play?.(a)}
-              >
-                再生
-              </button>
-              {cameraActions.some((action) => action === a) && (
-                <Choice
-                  name={`${a}-camera`}
-                  label="カメラ"
-                  modes={cameraModes}
-                  selected={activeCameras[a] ?? "なし"}
-                  disabled={!!tour || selected[a] === original}
-                  onSelect={(mode) => setCameras((prev) => ({ ...prev, [a]: mode }))}
-                />
-              )}
-              {a === "attack" && (
-                <Choice
-                  name={`${a}-receiver`}
-                  label="受ける側"
-                  modes={["なし", "押される"] as const}
-                  selected={activeReceiver}
-                  disabled={!!tour || selected[a] === original}
-                  onSelect={setReceiver}
-                />
-              )}
-              {effectActions.some((action) => action === a) && (
-                <Choice
-                  name={`${a}-effect`}
-                  label="効果"
-                  modes={effectModes}
-                  selected={activeEffects[a] ?? "なし"}
-                  disabled={!!tour || selected[a] === original}
-                  onSelect={(mode) => setEffects((prev) => ({ ...prev, [a]: mode }))}
-                />
-              )}
-              {lineActions.some((action) => action === a) && (
-                <Choice
-                  name={`${a}-line`}
-                  label="線"
-                  modes={lineModes}
-                  selected={activeLines[a]}
-                  disabled={!!tour || selected[a] === original}
-                  onSelect={(mode) => setLines((prev) => ({ ...prev, [a]: mode }))}
-                />
-              )}
-              <LabelOptions
-                action={a}
-                labels={activeLabels}
-                disabled={!!tour || selected[a] === original}
-                change={setLabelChoices}
+            )}
+            {visibleAction === "attack" && (
+              <Choice
+                name={`${visibleAction}-receiver`}
+                label="受ける側"
+                modes={["なし", "押される"] as const}
+                selected={activeReceiver}
+                disabled={!!tour || selected[visibleAction] === original}
+                onSelect={setReceiver}
               />
-              {a === "effect" && (
-                <Choice
-                  name={`${a}-cut`}
-                  label="カットイン"
-                  modes={cutModes}
-                  selected={activeCut}
-                  disabled={!!tour || selected[a] === original}
-                  onSelect={setCut}
-                />
-              )}
-              {numberActions.some((action) => action === a) && (
-                <Choice
-                  name={`${a}-number`}
-                  label="数字"
-                  modes={numberModes}
-                  selected={activeNumbers[a]}
-                  disabled={!!tour || selected[a] === original}
-                  onSelect={(mode) => setNumbers((prev) => ({ ...prev, [a]: mode }))}
-                />
-              )}
-            </fieldset>
-          ))}
+            )}
+            {effectActions.some((action) => action === visibleAction) && (
+              <Choice
+                name={`${visibleAction}-effect`}
+                label="効果"
+                modes={effectModes}
+                selected={activeEffects[visibleAction] ?? "なし"}
+                disabled={!!tour || selected[visibleAction] === original}
+                onSelect={(mode) => setEffects((prev) => ({ ...prev, [visibleAction]: mode }))}
+              />
+            )}
+            {lineActions.some((action) => action === visibleAction) && (
+              <Choice
+                name={`${visibleAction}-line`}
+                label="線"
+                modes={lineModes}
+                selected={activeLines[visibleAction]}
+                disabled={!!tour || selected[visibleAction] === original}
+                onSelect={(mode) => setLines((prev) => ({ ...prev, [visibleAction]: mode }))}
+              />
+            )}
+            <LabelOptions
+              action={visibleAction}
+              labels={activeLabels}
+              disabled={!!tour || selected[visibleAction] === original}
+              change={setLabelChoices}
+            />
+            {visibleAction === "effect" && (
+              <Choice
+                name={`${visibleAction}-cut`}
+                label="カットイン"
+                modes={cutModes}
+                selected={activeCut}
+                disabled={!!tour || selected[visibleAction] === original}
+                onSelect={setCut}
+              />
+            )}
+            {numberActions.some((action) => action === visibleAction) && (
+              <Choice
+                name={`${visibleAction}-number`}
+                label="数字"
+                modes={numberModes}
+                selected={activeNumbers[visibleAction]}
+                disabled={!!tour || selected[visibleAction] === original}
+                onSelect={(mode) => setNumbers((prev) => ({ ...prev, [visibleAction]: mode }))}
+              />
+            )}
+          </fieldset>
           <Choice
             name="speed"
             label="速さ"
