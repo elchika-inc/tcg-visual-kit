@@ -82,21 +82,24 @@ export function findMaterial(name: string) {
 const extraWeights = { ripple: 0, scales: 0, hairline: 0, stars: 0, watermark: 0 };
 const plain = { ...extraWeights, band: 0, silk: 0, grain: 0, lattice: 0, rays: 0 };
 
+const bandShine = {
+  ...extraWeights,
+  name: "帯",
+  band: 1,
+  silk: 0,
+  grain: 0,
+  lattice: 0,
+  rays: 0,
+  scale: 56,
+  speed: 0.6,
+  width: 1,
+  base: 0xbac2d1,
+  ink: 0,
+} as const;
+
 export const shines = [
-  {
-    ...extraWeights,
-    name: "帯",
-    band: 1,
-    silk: 0,
-    grain: 0,
-    lattice: 0,
-    rays: 0,
-    scale: 56,
-    speed: 0.6,
-    width: 1,
-    base: 0xbac2d1,
-    ink: 0,
-  },
+  { ...bandShine, name: "なし", band: 0 },
+  bandShine,
   ...materials.map((row) => ({ ...row, ...extraWeights, band: 0 })),
   { ...plain, name: "波紋", ripple: 1, scale: 84, speed: 0.65, width: 1, base: 0x85c9dc, ink: 0 },
   { ...plain, name: "うろこ", scales: 1, scale: 14, speed: 0.7, width: 1, base: 0x49898c, ink: 0 },
@@ -123,8 +126,13 @@ export const shines = [
   },
 ] as const;
 
+export function patternWeight(m: Record<keyof typeof plain, number>) {
+  const extra = m.ripple + m.scales + m.hairline + m.stars + m.watermark;
+  return Math.min(1, Math.max(0, m.silk + m.grain + m.lattice + m.rays + m.band + extra));
+}
+
 export function findShine(name: string) {
-  return shines.find((row) => row.name === name) ?? shines[0];
+  return shines.find((row) => row.name === name) ?? bandShine;
 }
 
 export const filters = ["なし", "白黒", "1 色を残す", "2 色刷り", "網点"] as const;

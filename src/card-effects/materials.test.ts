@@ -17,6 +17,7 @@ import {
   gemSettings,
   interpolate,
   materials,
+  patternWeight,
   ringSettings,
   shines,
   stones,
@@ -207,8 +208,9 @@ test("既存の6種類 → 名前、並び、すべての数値が変わらな�
     ["極光", 1, 0, 0, 0, 3, 1, 0.95, 0x061d26, 1],
   ]);
 });
-test("光り方の一覧 → 既存の7種類に5種類が続き、未知の名前は帯になる", () => {
+test("光り方の一覧 → なしの後に既存の12種類が続き、未知の名前は帯になる", () => {
   expect(shines.map((row) => row.name)).toEqual([
+    "なし",
     "帯",
     "絹",
     "粒",
@@ -222,10 +224,29 @@ test("光り方の一覧 → 既存の7種類に5種類が続き、未知の名�
     "星空",
     "透かし",
   ]);
-  expect(shines[0]).toMatchObject({ ...zero, band: 1, silk: 0, grain: 0, lattice: 0, rays: 0 });
-  expect(shines.slice(1, 7)).toEqual(materials.map((row) => ({ ...row, ...zero, band: 0 })));
+  expect(shines[1]).toMatchObject({ ...zero, band: 1, silk: 0, grain: 0, lattice: 0, rays: 0 });
+  expect(shines.slice(2, 8)).toEqual(materials.map((row) => ({ ...row, ...zero, band: 0 })));
   for (const row of shines) expect(findShine(row.name)).toBe(row);
-  expect(findShine("雪")).toBe(shines[0]);
+  expect(findShine("雪")).toBe(findShine("帯"));
+  expect(findShine("雪").name).toBe("帯");
+});
+
+test("光り方がなし → 10 個の重みがすべて 0 になる", () => {
+  expect(findShine("なし")).toMatchObject({
+    ...zero,
+    band: 0,
+    silk: 0,
+    grain: 0,
+    lattice: 0,
+    rays: 0,
+  });
+});
+
+test("模様の係数 → なしは 0、ほかは 1、絹からなしへの中間は 0.54 になる", () => {
+  for (const row of shines) expect(patternWeight(row)).toBe(row.name === "なし" ? 0 : 1);
+  const { name: _name, base: _base, ...silk } = findShine("絹");
+  const { name: _target, base: _color, ...none } = findShine("なし");
+  expect(patternWeight(interpolate({ ...a, ...silk }, { ...a, ...none }, 0.5))).toBeCloseTo(0.54);
 });
 
 test("絹から追加の光り方へ半分まで切り替える → 対応する重みだけが半分になる", () => {

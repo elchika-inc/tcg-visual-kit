@@ -11,6 +11,7 @@ import {
   gemSettings,
   interpolate,
   type LinearShine,
+  patternWeight,
   ringSettings,
   type ShineSettings,
 } from "./materials";
@@ -281,6 +282,9 @@ ${noiseShader}
      if(stars>0.) reflection+=stars*nightSky(p,shift);
      if(watermark>0.) reflection+=watermark*hiddenCrest(light,gloss,spectrum);
    }
+   // materials.ts の patternWeight と同じ重みの合計を使う。
+   float pattern=clamp(dot(weights,vec4(1.))+bandWeight+extra,0.,1.);
+   if(pattern<1.) reflection*=pattern;
    float seed=randomCell(floor(coord*vec2(150.,210.)));
    reflection+=sparkle*2.*smoothstep(.966,1.,seed)*pow(.5+.5*sin(seed*300.+u*19.),8.);
    vec4 glow=ringGlow(mm,light,1.);
@@ -293,7 +297,7 @@ ${noiseShader}
    // 箔の強さは元の絵の明るさで決まる。
    vec3 filtered=filteredPicture(picture,mm);
    vec3 overlay=filtered+strength*reflection*(.23+sqrt(dot(picture,luma)));
-   vec3 surface=mix(base,base*brightness+reflection,strength);
+   vec3 surface=mix(base,base*(pattern<1. ? mix(1.,brightness,pattern) : brightness)+reflection,strength);
    vec3 color=full==1. ? surface : mix(overlay,surface,full);
    if(!hasArt) color=mix(color,vec3(ink),texture2D(stamp,coord).a);
    // 網点の丸めを変えないよう、枠の座標は独立に求める。
@@ -431,7 +435,10 @@ function isAnimated(current: LinearShine, hasArt: boolean, artOnly?: boolean) {
   // 帯の反射は視線と光源だけで決まる。全面の地の明暗は時刻でも変わる。
   if (artOnly && hasArt) return false;
   if (current.goldFrame > 0 || frameTier(current) === 4) return true;
-  return current.strength > 0 && (current.band < 1 || current.full > 0);
+  // 模様がなければ、全面の地の明暗も変わらない。
+  return (
+    patternWeight(current) > 0 && current.strength > 0 && (current.band < 1 || current.full > 0)
+  );
 }
 
 export function createMaterialCard(initial: Selection, reduced: boolean, samples?: Samples) {
