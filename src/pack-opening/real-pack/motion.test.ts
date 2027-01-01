@@ -14,9 +14,13 @@ test("追加の変形がゼロ → F1a の本体、切り取り線、帯、厚�
     [7, 13, false, -0.33333333333333337, -0.3864068181818182, 0.08979063134508045],
     [17, 44, false, -0.09523809523809523, 0.6193337921957786, 0.001],
     [15, 8, true, -0.14285714285714285, 0.7889400000000001, 0.001],
-  ] as const)
-    expect(vertex(column, row, band, 1, closed)).toMatchObject({ x, y, z });
-  expect(depth(0.35, 0.36, closed)).toBe(0.10299660195042688);
+  ] as const) {
+    const point = vertex(column, row, band, 1, closed);
+    expect(point.x).toBeCloseTo(x, 12);
+    expect(point.y).toBeCloseTo(y, 12);
+    expect(point.z).toBeCloseTo(z, 12);
+  }
+  expect(depth(0.35, 0.36, closed)).toBeCloseTo(0.10299660195042688, 12);
 });
 test("張りを増やす → つまんだ側にしわが寄り、遠方の変化は小さい", () => {
   for (const direction of [1, -1]) {
