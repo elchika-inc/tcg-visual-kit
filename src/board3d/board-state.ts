@@ -1,10 +1,10 @@
 import { type BoardDef, type Seat, type ZoneDef, zonesOf } from "./board-def";
 
 type Zones = readonly ZoneDef[];
-type FieldCard = { id: number; sideways: boolean; back: boolean };
+type FieldCard = Readonly<{ id: number; sideways: boolean; back: boolean }>;
 export interface BoardState {
-  hand: number[];
-  zones: Record<string, FieldCard | null | number[]>;
+  readonly hand: readonly number[];
+  readonly zones: Readonly<Record<string, FieldCard | null | readonly number[]>>;
 }
 export type BoardSetup = (def: BoardDef, seat: Seat) => BoardState;
 
@@ -16,22 +16,27 @@ export function primary<T extends ZoneDef>(zones: readonly T[], kind: "stack" | 
   if (!zone) throw new Error("束がありません");
   return zone;
 }
+function isBundle(value: BoardState["zones"][string] | undefined): value is readonly number[] {
+  return Array.isArray(value);
+}
 export function cardsAt(state: BoardState, id: string) {
   const value = state.zones[id];
-  return Array.isArray(value) ? value : [];
+  return isBundle(value) ? value : [];
 }
 export function slotCards(state: BoardState, zones: Zones) {
   return slots(zones).map(({ id }) => {
     const card = state.zones[id];
-    return card && !Array.isArray(card) ? card : null;
+    return card && !isBundle(card) ? card : null;
   });
 }
 export const sampleSetup: BoardSetup = (def, seat) => {
   const other = seat === "opponent";
   const zones = zonesOf(def, seat);
-  const state: BoardState = {
+  const state = {
     hand: other ? [46, 47, 48, 49, 50] : [4, 5, 6, 7, 8],
-    zones: Object.fromEntries(zones.map((z) => [z.id, z.kind === "slot" ? null : []])),
+    zones: Object.fromEntries<BoardState["zones"][string]>(
+      zones.map((z) => [z.id, z.kind === "slot" ? null : []]),
+    ),
   };
   state.zones[primary(zones, "pile").id] = other ? [44, 45] : [1];
   const stack = Array.from({ length: 32 }, (_, i) => i + (other ? 51 : 9));
@@ -52,7 +57,7 @@ function bundle(state: BoardState, zones: Zones, kind: "stack" | "pile", id?: st
   const zone = zones.find((z) => z.kind === kind && (id === undefined || z.id === id));
   if (!zone || !Object.hasOwn(state.zones, zone.id)) return;
   const cards = state.zones[zone.id];
-  if (Array.isArray(cards)) return { key: zone.id, cards };
+  if (isBundle(cards)) return { key: zone.id, cards };
 }
 export function draw(state: BoardState, zones: Zones, stackId?: string): BoardState {
   const stack = bundle(state, zones, "stack", stackId);
@@ -87,7 +92,7 @@ function updateField(
 ): BoardState {
   for (const slot of slots(zones)) {
     const card = state.zones[slot.id];
-    if (!card || Array.isArray(card) || card.id !== id) continue;
+    if (!card || isBundle(card) || card.id !== id) continue;
     const next = change(card);
     return next === card ? state : { ...state, zones: { ...state.zones, [slot.id]: next } };
   }
@@ -113,8 +118,9 @@ function moveTo(
   const dest = bundle(state, zones, kind, target);
   if (!dest) return state;
   const next = updateField(state, zones, id, () => null);
-  if (next !== state) next.zones[dest.key] = [...dest.cards, id];
-  return next;
+  return next === state
+    ? state
+    : { ...next, zones: { ...next.zones, [dest.key]: [...dest.cards, id] } };
 }
 export function restock(state: BoardState, zones: Zones, id: number, stackId?: string) {
   return moveTo(state, zones, id, "stack", stackId);

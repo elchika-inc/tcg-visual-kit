@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { SoundContext } from "../pack-opening/sound/sound-port";
 import { useSoundEngine } from "../pack-opening/sound/use-sound-engine";
+import { boardPresets, presetNames } from "./board-presets";
 import { type Gallery, getLiveStageCount } from "./board-stage";
 import { Board3d } from "./board3d";
 import { defaults, imageUrl } from "./board3d.stories";
@@ -264,6 +265,7 @@ function OverlayOptions<T extends string>({
     | "記録の欄"
     | "案内の箱"
     | "拡大"
+    | "盤面の形"
     | "置き場の強調"
     | "状態の印"
     | "対象の札"
@@ -371,6 +373,7 @@ function stopChoice(
 function Sheet({ stop, progress, hidePanel, current }: Args) {
   const { engine } = useSoundEngine();
   const root = useRef<HTMLDivElement>(null);
+  const [preset, setPreset] = useState<keyof typeof boardPresets>("既定");
   const [choices, setChoices] = useState(initial);
   const [texture, setTexture] = useState<"硬い" | "にじむ">("硬い");
   const [hitStop, setHitStop] = useState(false);
@@ -708,7 +711,8 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
           {!closed && (
             <div className="scene-board">
               <Board3d
-                key={[reset, freeze, name, !!reason].join("-")}
+                board={boardPresets[preset]}
+                key={[preset, reset, freeze, name, !!reason].join("-")}
                 {...defaults}
                 imageUrl={imageUrl}
                 gallery={gallery}
@@ -826,6 +830,13 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
           >
             印を付ける／外す
           </button>
+          <OverlayOptions
+            label="盤面の形"
+            modes={presetNames}
+            selected={preset}
+            disabled={!!tour}
+            onSelect={setPreset}
+          />
           <OverlayOptions
             label="置き場の強調"
             modes={["なし", "点線の枠"] as const}

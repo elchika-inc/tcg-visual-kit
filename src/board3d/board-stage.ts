@@ -230,7 +230,7 @@ function createTable(
     placeStacks(side, list, sideStacks);
     for (const zone of list) {
       const slot = side.zones[zone.id];
-      if (zone.kind === "slot" && slot && !Array.isArray(slot))
+      if (zone.kind === "slot" && slot && "id" in slot)
         poses.set(slot.id, tablePose(zone, slot.sideways));
     }
     for (const zone of list) {
