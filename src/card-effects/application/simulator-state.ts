@@ -1,0 +1,71 @@
+import {
+  type Cut,
+  type Filter,
+  type Frame,
+  type FrameShape,
+  findCut,
+  findFilter,
+  findFrame,
+  findFrameShape,
+  findStone,
+  type ShineSettings,
+  type Stone,
+} from "../domain/materials";
+
+export const floaterTypes = ["なし", "紙片", "輪", "星"] as const;
+export type Floater = (typeof floaterTypes)[number];
+
+export type SimulatorState = ShineSettings & {
+  cased: boolean;
+  floaters: Floater;
+  stone: Stone;
+  cut: Cut;
+  frame: Frame;
+  frameShape: FrameShape;
+  rings: boolean;
+  filter: Filter;
+  hue: number;
+  art: "n" | "r" | "sr" | "ur" | "none" | "file";
+  backdrop: "dark" | "light";
+};
+
+export function initialState(): SimulatorState {
+  return {
+    cased: false,
+    floaters: "なし",
+    frame: "なし",
+    frameShape: "素材に合わせる",
+    stone: "ルビー",
+    cut: "ラウンド",
+    filter: "なし",
+    hue: 0,
+    art: "sr",
+    shine: "帯",
+    apply: "overlay",
+    tint: "虹",
+    sparkle: false,
+    rings: false,
+    strength: 0.8,
+    bend: true,
+    backdrop: "dark",
+  };
+}
+
+export function changeSetting<K extends keyof SimulatorState>(
+  state: SimulatorState,
+  key: K,
+  value: SimulatorState[K],
+): SimulatorState {
+  const next = { ...state, [key]: value };
+  if (next.art === "none") next.apply = "full";
+  next.strength = Math.max(0, Math.min(1, next.strength));
+  next.stone = findStone(next.stone);
+  next.cut = findCut(next.cut);
+  next.frame = findFrame(next.frame);
+  next.frameShape = findFrameShape(next.frameShape);
+  if (!floaterTypes.includes(next.floaters)) next.floaters = "なし";
+  next.filter = findFilter(next.filter);
+  if (!Number.isFinite(next.hue)) next.hue = 0;
+  if (next.hue < 0 || next.hue > 360) next.hue = ((next.hue % 360) + 360) % 360;
+  return next;
+}
