@@ -723,7 +723,7 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
       </SoundContext.Provider>
       {!hidePanel && (
         <aside>
-          <h2>動きの見本帳</h2>
+          <h2>シミュレーター</h2>
           <div className="tour">
             {tour ? (
               <>
@@ -1062,7 +1062,7 @@ function Live() {
   return <output>生存 {count}</output>;
 }
 export default {
-  title: "盤面/動きの見本帳",
+  title: "盤面/シミュレーター",
   id: "board3d-motions",
   parameters: { layout: "fullscreen" },
   args: { stop: "なし", progress: 0, hidePanel: false, current: false },
@@ -1078,6 +1078,6 @@ export default {
   },
 } satisfies Meta<Args>;
 export const GalleryStory: StoryObj<Args> = {
-  name: "動きの見本帳",
+  name: "シミュレーター",
   render: (args) => <Sheet {...args} />,
 };
