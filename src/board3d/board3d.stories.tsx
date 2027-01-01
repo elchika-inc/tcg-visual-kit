@@ -69,6 +69,7 @@ export default {
     },
   },
   args: defaults,
+  argTypes: { foil: { name: "カードの光り方を出す" } },
 } satisfies Meta<typeof defaults>;
 export const Table: StoryObj<typeof defaults> = {
   name: "盤面",
