@@ -1,0 +1,45 @@
+.table-scene {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  overflow:clip;
+  pointer-events:none;
+  container-type:size;
+  color:#fff9ec;
+  user-select:none;
+}
+.scene-curtain {position:absolute;inset:0 0 auto;height:50%;background:#14121f}
+.scene-curtain + .scene-curtain {inset:auto 0 0}
+.scene-title:not([hidden]),.scene-pair:not([hidden]) {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4cqw;
+}
+.scene-stripe {
+  position:absolute;inset:0;
+  clip-path:polygon(0 53%,100% 23%,100% 47%,0 77%);
+  background:linear-gradient(100deg,#141635,#604bb3,#141635) 50% / 180% 100%;
+}
+.scene-stripe + .scene-stripe {
+  clip-path:polygon(0 72%,100% 42%,100% 47%,0 77%);
+  background:linear-gradient(100deg,#141635,#f08a24 45% 55%,#141635) 50% / 180% 100%;
+}
+.scene-word {
+  position:relative;
+  font:900 min(14cqw,19cqh)/1.2 serif;
+  text-shadow:0 3px 0 #141635,0 0 18px #14121f;
+}
+.scene-pair canvas {width:min(32cqw,48cqh);border-radius:5%}
+.scene-board {height:100%}
+.scene-hand {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:min(5cqw,28px);background:#090b19cc;
+}
+.scene-row {display:flex}
+.scene-row canvas {width:var(--card-width);border-radius:5%;box-shadow:0 6px 18px #090b19}
+.scene-choices {display:flex;gap:12px}
+.scene-choices button {
+  pointer-events:auto;cursor:pointer;
+  padding:10px 20px;border-radius:8px;border:1px solid #c7b9ff;
+  color:#fff9ec;background:#25203d;font:700 16px/1.4 system-ui,sans-serif;
+}
+.scene-choices button:first-child {color:#14121f;background:#f08a24;border-color:#f08a24}
+.scene-choices button:is(:hover,:focus-visible) {outline:2px solid #fff9ec;outline-offset:3px}

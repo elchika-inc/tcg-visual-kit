@@ -1,0 +1,11 @@
+[data-flow] .shine-stage {--stage-height:100dvh;touch-action:auto}
+[data-flow] .shine-stage :focus-visible {outline:3px solid #ffcc79;outline-offset:-4px}
+[data-flow] .shine-panel input[type=number] {width:8em;background:#2b3247;padding:6px}
+[data-flow] .shine-panel button:disabled {opacity:.45;cursor:not-allowed}
+@media (orientation:portrait){
+ [data-flow] .shine-stage {--stage-height:49dvh}
+ [data-flow] .case-hint {--hint-bottom:19px;background:#fffffff2}
+ [data-flow] [data-backdrop=navy] .case-hint {background:#101327f2}
+}
+
+[data-flow] .shine-panel fieldset {border:0}

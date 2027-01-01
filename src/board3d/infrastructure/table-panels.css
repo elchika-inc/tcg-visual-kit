@@ -1,0 +1,60 @@
+.motion-sheet .motion-table { position:relative; container-type:inline-size }
+.table-guide {
+  position:absolute;
+  right:clamp(4px,1cqw,12px);
+  bottom:clamp(4px,1cqw,12px);
+  width:min(46%,320px);
+  box-sizing:border-box;
+  padding:clamp(6px,1cqw,12px);
+  border:1px solid #625884;
+  border-radius:12px;
+  background:#14121ff5;
+  color:#fff9ec;
+  font:clamp(11px,1.4cqw,14px)/1.45 system-ui,sans-serif;
+  pointer-events:none;
+  user-select:none;
+  text-align:right;
+}
+.table-guide div {display:flex;position:relative;text-align:center;line-height:2}
+.table-guide i {position:absolute;inset:0 auto 0 0;width:20%;background:#604bb3;border-radius:6px;box-shadow:inset 0 -2px #f08a24}
+.table-guide span {flex:1;position:relative}
+.table-guide [aria-current] {font-weight:700}
+.table-guide p {margin:.65em 0;text-align:left;min-height:2.9em}
+.table-guide button {pointer-events:auto;border:1px solid #c7b9ff;border-radius:7px;background:#25203d;color:inherit;font:inherit;padding:.45em 1em;cursor:pointer}
+.table-guide button:is(:hover,:focus-visible) {border-color:#f08a24}
+.table-history {
+  position:absolute;
+  left:clamp(4px,1cqw,12px);
+  bottom:clamp(4px,1cqw,12px);
+  width:min(46%,210px);
+  box-sizing:border-box;
+  margin:0;
+  padding:6px 10px;
+  list-style:none;
+  border:1px solid #625884;
+  border-radius:10px;
+  background:#14121ff5;
+  color:#f3edff;
+  font:clamp(11px,1.2cqw,13px)/1.45 system-ui,sans-serif;
+  pointer-events:none;
+  user-select:none;
+}
+.table-history::before {content:attr(aria-label);display:block;color:#c7b9ff;font-weight:700}
+.table-history li:last-child {color:#fff9ec;font-weight:700}
+
+/* 拡大の下に残る高さが小さいときも、左列の上から右列の下まで8件を残す。 */
+@container (height < 800px) {
+  [data-board]:has(.card-zoom:not([hidden])) .table-history:not([hidden]):has(li) {
+    display:grid;
+    grid-template-rows:repeat(4,auto);
+    grid-auto-flow:column;
+    grid-auto-columns:1fr;
+    width:min(50%,220px);
+    padding:4px;
+    font:10px/1.3 system-ui,sans-serif;
+  }
+  [data-board]:has(.card-zoom:not([hidden])) .table-history:has(li)::before {display:none}
+}
+@media (max-width:400px) {
+  .motion-table:has(.card-zoom:not([hidden])) .table-guide {width:45%}
+}

@@ -1,0 +1,23 @@
+.board3d-controls {
+  display: flex;
+  gap: 8px;
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+.board3d-controls button {
+  padding: 10px 17px;
+}
+
+/* 扇の上にボタンがかかる画面では、描画領域の外に操作用の行を取る。 */
+@container (width < 1200px) and ((aspect-ratio >= 1) or (height < 780px) or (width < 375px)) {
+  .board3d-controls {
+    position: static;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 5px;
+  }
+  .board3d-controls button {
+    padding: 4px 8px;
+  }
+}
