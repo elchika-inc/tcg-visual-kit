@@ -252,54 +252,41 @@ function reportEffect(board: HTMLElement, effect: string, overlay: string) {
   else delete board.dataset.effect;
 }
 
-function OverlayOptions<T extends string>({
+function Choice<T extends string>({
   label,
+  name,
   modes,
   selected,
   disabled,
   onSelect,
 }: {
-  label:
-    | "効果の質感"
-    | "ヒットストップ"
-    | "記録の欄"
-    | "案内の箱"
-    | "拡大"
-    | "盤面の形"
-    | "置き場の強調"
-    | "状態の印"
-    | "対象の札"
-    | "結果の札"
-    | "線"
-    | "数字"
-    | "受ける側"
-    | "帯の型"
-    | "文"
-    | "カットイン";
+  label: string;
+  name: string;
   modes: readonly T[];
   selected?: T;
   disabled: boolean;
   onSelect: (mode: T) => void;
 }) {
   return (
-    <div
-      className={label === "線" ? "line-options" : "number-options"}
-      role="group"
-      aria-label={label}
-    >
-      {label}
-      {modes.map((mode) => (
-        <button
-          type="button"
-          key={mode}
-          disabled={disabled}
-          aria-pressed={(selected ?? "なし") === mode}
-          onClick={() => onSelect(mode)}
-        >
-          {mode}
-        </button>
-      ))}
-    </div>
+    <label className="choice">
+      <span>{label}</span>
+      <select
+        name={name}
+        disabled={disabled}
+        value={selected ?? "なし"}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          const mode = modes.find((item) => item === value);
+          if (mode !== undefined) onSelect(mode);
+        }}
+      >
+        {modes.map((mode) => (
+          <option key={mode} value={mode}>
+            {mode}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -337,7 +324,8 @@ function LabelOptions({
   if (action !== "attack" && action !== "target") return null;
   return (
     <>
-      <OverlayOptions
+      <Choice
+        name={`${action}-targetLabel`}
         label="対象の札"
         modes={["なし", "あり"]}
         selected={labels.targets[action] ? "あり" : "なし"}
@@ -347,7 +335,8 @@ function LabelOptions({
         }
       />
       {action === "attack" && (
-        <OverlayOptions
+        <Choice
+          name={`${action}-resultLabel`}
           label="結果の札"
           modes={["なし", "あり"]}
           selected={labels.result ? "あり" : "なし"}
@@ -767,56 +756,48 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
             )}
           </div>
           <h3>演出</h3>
-          <OverlayOptions
+          <Choice
+            name="texture"
             label="効果の質感"
             modes={["硬い", "にじむ"] as const}
             selected={texture}
             disabled={!!tour}
             onSelect={setTexture}
           />
-          <OverlayOptions
+          <Choice
+            name="hitStop"
             label="ヒットストップ"
             modes={["なし", "あり"] as const}
             selected={activeStop}
             disabled={!!tour}
             onSelect={(value) => setHitStop(value === "あり")}
           />
-          <div className="strength" role="group" aria-label="カメラの強さ">
-            カメラの強さ
-            {cameraStrengths.map((value) => (
-              <button
-                type="button"
-                key={value}
-                disabled={!!tour || cameraActions.every((a) => selected[a] === original)}
-                aria-pressed={activeStrength === value}
-                onClick={() => setStrength(value)}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-          <div className="strength" role="group" aria-label="線の出し方">
-            線の出し方
-            {(["線が先", "同時"] as const).map((order) => (
-              <button
-                type="button"
-                key={order}
-                disabled={!!tour}
-                aria-pressed={lineOrder === order}
-                onClick={() => setLineOrder(order)}
-              >
-                {order}
-              </button>
-            ))}
-          </div>
-          <OverlayOptions
+          <Choice
+            name="strength"
+            label="カメラの強さ"
+            modes={cameraStrengths}
+            selected={activeStrength}
+            disabled={!!tour || cameraActions.every((a) => selected[a] === original)}
+            onSelect={setStrength}
+          />
+          <Choice
+            name="lineOrder"
+            label="線の出し方"
+            modes={["線が先", "同時"] as const}
+            selected={lineOrder}
+            disabled={!!tour}
+            onSelect={setLineOrder}
+          />
+          <Choice
+            name="zoom"
             label="拡大"
             modes={["なし", "左に出す"] as const}
             selected={zoom}
             disabled={!!tour}
             onSelect={setZoom}
           />
-          <OverlayOptions
+          <Choice
+            name="mark"
             label="状態の印"
             modes={["なし", "札", "暗くする"] as const}
             selected={mark}
@@ -830,14 +811,16 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
           >
             印を付ける／外す
           </button>
-          <OverlayOptions
+          <Choice
+            name="board"
             label="盤面の形"
             modes={presetNames}
             selected={preset}
             disabled={!!tour}
             onSelect={setPreset}
           />
-          <OverlayOptions
+          <Choice
+            name="slots"
             label="置き場の強調"
             modes={["なし", "点線の枠"] as const}
             selected={slots}
@@ -852,14 +835,16 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
           {reason && <p>{reason}</p>}
           <fieldset>
             <legend>帯</legend>
-            <OverlayOptions
+            <Choice
+              name="bannerMode"
               label="帯の型"
               modes={bannerModes}
               selected={activeBanner.mode}
               disabled={!!tour}
               onSelect={(mode) => setBanner({ ...banner, mode })}
             />
-            <OverlayOptions
+            <Choice
+              name="bannerText"
               label="文"
               modes={messages}
               selected={banner.text}
@@ -890,14 +875,16 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
             </button>
           </div>
           <h3>卓のまわり</h3>
-          <OverlayOptions
+          <Choice
+            name="guide"
             label="案内の箱"
             modes={["なし", "右下に出す"] as const}
             selected={guide}
             disabled={!!tour}
             onSelect={setGuide}
           />
-          <OverlayOptions
+          <Choice
+            name="log"
             label="記録の欄"
             modes={["なし", "左下に出す"] as const}
             selected={history}
@@ -926,17 +913,14 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
           {actions.map((a) => (
             <fieldset key={a}>
               <legend>{labels[a]}</legend>
-              {[original, ...motions[a].map((m) => m.name)].map((n) => (
-                <button
-                  type="button"
-                  key={n}
-                  disabled={current || !!tour}
-                  aria-pressed={selected[a] === n}
-                  onClick={() => setChoices(choose(choices, a, n))}
-                >
-                  {n}
-                </button>
-              ))}
+              <Choice
+                name={`${a}-motion`}
+                label="型"
+                modes={[original, ...motions[a].map((m) => m.name)]}
+                selected={selected[a]}
+                disabled={current || !!tour}
+                onSelect={(n) => setChoices(choose(choices, a, n))}
+              />
               <button
                 className="run"
                 type="button"
@@ -946,24 +930,18 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
                 再生
               </button>
               {cameraActions.some((action) => action === a) && (
-                <div className="camera-options">
-                  カメラ
-                  {cameraModes.map((mode) => (
-                    <button
-                      type="button"
-                      className="camera"
-                      key={mode}
-                      disabled={!!tour || selected[a] === original}
-                      aria-pressed={(activeCameras[a] ?? "なし") === mode}
-                      onClick={() => setCameras((prev) => ({ ...prev, [a]: mode }))}
-                    >
-                      {mode}
-                    </button>
-                  ))}
-                </div>
+                <Choice
+                  name={`${a}-camera`}
+                  label="カメラ"
+                  modes={cameraModes}
+                  selected={activeCameras[a] ?? "なし"}
+                  disabled={!!tour || selected[a] === original}
+                  onSelect={(mode) => setCameras((prev) => ({ ...prev, [a]: mode }))}
+                />
               )}
               {a === "attack" && (
-                <OverlayOptions
+                <Choice
+                  name={`${a}-receiver`}
                   label="受ける側"
                   modes={["なし", "押される"] as const}
                   selected={activeReceiver}
@@ -972,23 +950,18 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
                 />
               )}
               {effectActions.some((action) => action === a) && (
-                <div className="effect-options">
-                  効果
-                  {effectModes.map((mode) => (
-                    <button
-                      type="button"
-                      key={mode}
-                      disabled={!!tour || selected[a] === original}
-                      aria-pressed={(activeEffects[a] ?? "なし") === mode}
-                      onClick={() => setEffects((prev) => ({ ...prev, [a]: mode }))}
-                    >
-                      {mode}
-                    </button>
-                  ))}
-                </div>
+                <Choice
+                  name={`${a}-effect`}
+                  label="効果"
+                  modes={effectModes}
+                  selected={activeEffects[a] ?? "なし"}
+                  disabled={!!tour || selected[a] === original}
+                  onSelect={(mode) => setEffects((prev) => ({ ...prev, [a]: mode }))}
+                />
               )}
               {lineActions.some((action) => action === a) && (
-                <OverlayOptions
+                <Choice
+                  name={`${a}-line`}
                   label="線"
                   modes={lineModes}
                   selected={activeLines[a]}
@@ -1003,7 +976,8 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
                 change={setLabelChoices}
               />
               {a === "effect" && (
-                <OverlayOptions
+                <Choice
+                  name={`${a}-cut`}
                   label="カットイン"
                   modes={cutModes}
                   selected={activeCut}
@@ -1012,7 +986,8 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
                 />
               )}
               {numberActions.some((action) => action === a) && (
-                <OverlayOptions
+                <Choice
+                  name={`${a}-number`}
                   label="数字"
                   modes={numberModes}
                   selected={activeNumbers[a]}
@@ -1022,14 +997,14 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
               )}
             </fieldset>
           ))}
-          <div>
-            速さ{" "}
-            {[1, 0.5, 0.25].map((s) => (
-              <button type="button" key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
-                {s} 倍
-              </button>
-            ))}
-          </div>
+          <Choice
+            name="speed"
+            label="速さ"
+            modes={["1 倍", "0.5 倍", "0.25 倍"]}
+            selected={`${speed} 倍`}
+            disabled={false}
+            onSelect={(value) => setSpeed(Number.parseFloat(value))}
+          />
           <button
             type="button"
             disabled={!!tour}
