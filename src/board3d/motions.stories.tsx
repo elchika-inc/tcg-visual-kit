@@ -378,6 +378,7 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
   // 「順に」で卓が入れ替わっても、段と記録を引き継ぐ。
   const panels = useRef<Panels>({ guide: false, phase: 0, history: false, rows: [] });
   const [history, setHistory] = useState<"なし" | "左下に出す">("なし");
+  const [cardShine, setCardShine] = useState<"あり" | "なし">("あり");
   const [guide, setGuide] = useState<"なし" | "右下に出す">("なし");
   const nextRoll = useRef(0);
   const [banner, setBanner] = useState<Banner>({ mode: bannerModes[0], text: messages[0] });
@@ -675,6 +676,7 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
     <div
       ref={root}
       className="motion-sheet"
+      data-card-shine={cardShine}
       data-receiver={activeReceiver}
       data-effect-choice={effectActions
         .map((a) => `${labels[a]}=${activeEffects[a] ?? "なし"}`)
@@ -702,8 +704,9 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
             <div className="scene-board">
               <Board3d
                 board={boardPresets[preset]}
-                key={[preset, reset, freeze, name, !!reason].join("-")}
+                key={[preset, reset, freeze, name, !!reason, cardShine].join("-")}
                 {...defaults}
+                foil={cardShine === "あり"}
                 imageUrl={imageUrl}
                 gallery={gallery}
               />
@@ -891,6 +894,14 @@ function Sheet({ stop, progress, hidePanel, current }: Args) {
             selected={history}
             disabled={!!tour}
             onSelect={setHistory}
+          />
+          <Choice
+            name="card-shine"
+            label="カードの光り方"
+            modes={["あり", "なし"] as const}
+            selected={cardShine}
+            disabled={!!tour}
+            onSelect={setCardShine}
           />
           <div className="tour">
             <button
