@@ -28,4 +28,10 @@ Storybook（http://localhost:6006）で、左の棚から見本を選びます�
 | `bun run test` | ユニットテスト |
 | `bun run build` | Storybook を `storybook-static/` に出力 |
 
-[仕様](design/spec.md)と[開発時の決まり](AGENTS.md)も参照してください。
+## 層の向き
+
+層は内側から `domain`・`application`・`infrastructure`・`presentation` の順です。内側の層から外側の層を import しません。`bun run test` が `src/architecture.test.ts` で検査します。
+
+## ライセンス
+
+ライセンスは設定していません。
